@@ -20,6 +20,8 @@ scripts/compose_*.py
 scripts/label_genimage_figures.py
 scripts/make_video.py
 scripts/build_submission.py
+scripts/make_journal_figures.py
+scripts/make_tables.py
 scripts/count_ai_section.py
 scripts/_ocr_check.py
 scripts/list_exhibits.py
