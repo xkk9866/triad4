@@ -47,3 +47,14 @@ results/*_oldgen.json
 .DS_Store
 .idea/
 .vscode/
+
+# Private notes (server credentials, reviews) and large derived signals
+*.txt
+!requirements*.txt
+data/processed/*_raw*.npz
+*.bak
+results/*_v0.json
+scripts/make_prl_*.py
+scripts/make_fig1_svg.py
+scripts/render_svg.py
+scripts/fig1_extract.py

@@ -351,6 +351,8 @@ class TRIAD:
             Ranchor = None
         self._Ranchor = Ranchor
         self._gamma_cq = gamma.copy()
+        self.lam_hist_, self.lam_ = [], 0.0
+        self.D_ref_ = None
         xterm = np.zeros(n)
         it, n_x_done = 0, 0
         with_x = False
@@ -377,6 +379,15 @@ class TRIAD:
             if with_x:
                 xt = xterm if self.x_bound is None else np.clip(xterm, -self.x_bound, self.x_bound)
                 lg = lg + self.tau * xt
+                if self.anchor in ("project", "project_min") and Ranchor is not None:
+                    # report-validity projection (posterior regularisation): the KL-closest posterior whose expected
+                    # disagreement with the reports does not exceed that of the design-and-report posterior
+                    if self.D_ref_ is None:  # first physiological sweep: gamma is the design-and-report posterior
+                        self.D_ref_ = self._flip_rate(gamma, Ranchor)
+                    lg, self.lam_ = self._project(lg, Ranchor, self.D_ref_)
+                    self.lam_hist_.append(self.lam_)
+                    if self.anchor == "project_min":  # monotone: the reference is the best agreement reached so far
+                        self.D_ref_ = min(self.D_ref_, self._flip_rate(expit(lg), Ranchor))
             new_gamma = expit(lg)
             delta = np.abs(new_gamma - gamma).mean()
             gamma = new_gamma
@@ -386,7 +397,7 @@ class TRIAD:
             it += 1
             if with_x:
                 n_x_done += 1
-                if self.anchor and Ranchor is not None:
+                if self.anchor is True and Ranchor is not None:
                     # report-anchored early stopping: a physiological sweep is accepted only while the posterior keeps
                     # (or improves) its agreement with the self-report view.  The classifier view is flexible enough to
                     # represent any partition of the physiology, so left alone it can redefine the state (e.g. moving
@@ -423,6 +434,36 @@ class TRIAD:
         # by-products
         self.eps_C_ = self._flip_rate(gamma, np.where(design >= 0, design, np.nan))
         return self
+
+    @staticmethod
+    def _project(lg, R, D_ref):
+        """KL projection of a factorised Bernoulli posterior (log-odds lg) onto {gamma : D_R(gamma) <= D_ref}.
+
+        D_R(gamma) = mean over sessions with a defined report split of R + gamma (1 - 2R) is linear in gamma, so the
+        I-projection is an exponential tilt: logit gamma'_ij = lg_ij - lam (1 - 2 R_ij), with the multiplier lam >= 0
+        set so that the constraint is active (lam = 0 if it is already satisfied).  Sessions without a report split are
+        not tilted.  Returns (projected log-odds, lam).
+        """
+        ok = np.isfinite(R)
+        if D_ref is None or not ok.any():
+            return lg, 0.0
+        w = np.where(ok, 1.0 - 2.0 * np.nan_to_num(R), 0.0)
+        Rk = R[ok]
+
+        def D(lam):
+            g = expit(lg[ok] - lam * w[ok])
+            return float((Rk + g * (1 - 2 * Rk)).mean())
+
+        if D(0.0) <= D_ref:
+            return lg, 0.0
+        lo, hi = 0.0, 1.0
+        while D(hi) > D_ref and hi < 1e3:
+            hi *= 2.0
+        for _ in range(60):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (mid, hi) if D(mid) > D_ref else (lo, mid)
+        lam = hi
+        return lg - lam * w, float(lam)
 
     @staticmethod
     def _flip_rate(gamma, lab):

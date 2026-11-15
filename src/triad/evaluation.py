@@ -22,6 +22,7 @@ from sklearn.preprocessing import StandardScaler
 from .baselines import (AgreementFilter, ConditionOnly, DawidSkene, NoiseRobustMLP, Raykar, ReportOnly,
                         ReportRegression, TwoHead)
 from .model import TRIAD
+from .triad import Triad
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PROC = os.path.join(ROOT, "data", "processed")
@@ -134,7 +135,7 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
     # drop windows with (almost) no valid features (e.g. recordings with corrupted timestamps)
     valid = Xw.notna().mean(1) > 0.2
     df, Xw = df[valid.to_numpy()], Xw[valid]
-    Xw = Xw.to_numpy(float)
+    Xw = np.array(Xw, dtype=float)  # explicit copy: pandas may hand out a read-only view
     subj_w = df["subject"].to_numpy()
     if per_subject_norm:  # label-free, uses only the participant's own windows
         for s in np.unique(subj_w):
@@ -176,7 +177,7 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
             Qc[m] = v[m] - v[m].mean()
         data.R[q], data.Qc[q] = R, Qc
     if keep_windows:
-        data.win = dict(X=Xw, sess_idx=inv, subj=subj_w)
+        data.win = dict(X=Xw, sess_idx=inv, subj=subj_w, t=df["win_start"].to_numpy(float))
     return data
 
 
@@ -200,9 +201,64 @@ def make_method(name: str, clf_family: str, seed: int = 0, tau: float = 1.0, **k
         return Raykar(clf)
     if name.startswith("mlp_"):
         return NoiseRobustMLP(loss=name.split("_", 1)[1], seed=seed)
+    # ---- TRIAD (report-conditional likelihood, this revision) and its ablations
+    if name == "triad" or name.startswith("triad+"):
+        opts = dict(random_state=seed)
+        for f in name.split("+")[1:]:
+            if f == "cq":            # design and report only: no physiological evidence in the posterior
+                opts["use_x"] = False
+            elif f == "eta1":        # physiological evidence at full weight instead of the report-fitted weight
+                opts["learn_eta"], opts["eta0"] = False, 1.0
+            elif f == "nocf":        # in-sample instead of cross-fitted evidence
+                opts["cross_fit"] = False
+            elif f == "loco":        # evidence cross-fitted over conditions as well as over participants
+                opts["loco"] = True
+            elif f == "noc":         # no instrument: one shared prior instead of condition intercepts
+                opts["use_c"] = False
+            elif f == "noq":         # no report
+                opts["use_q"] = False
+            elif f == "noalpha":     # one baseline for everybody
+                opts["subject_baseline"] = False
+            elif f == "hard":        # MAP labels for the deployed detector
+                opts["deploy"] = "hard"
+            elif f == "samex":       # evidence from the deployment family instead of logistic regression
+                opts["x_model"] = None
+            elif f.startswith("a"):  # strength of the design-intent prior
+                opts["a"] = float(f[1:])
+            else:
+                raise ValueError(name)
+        opts.update(kw)
+        return Triad(clf, **opts)
+    # ---- the estimator of the first submission (EM with a rejection constraint), kept for comparison
+    if name == "triadem":
+        return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
+    if name == "triadem_cq":
+        return TRIAD(clf, tau=0.0, **kw)
+    if name == "triadem_noanchor":
+        return TRIAD(clf, tau=tau, anchor=False, random_state=seed, **kw)
     if name == "triad_cq":
         return TRIAD(clf, tau=0.0, **kw)
-    if name == "triad":
+    if name == "triadp" or name.startswith("triadp_"):
+        # report-validity projection (posterior regularisation, delta = 0) run to convergence
+        opts = dict(tau=tau, anchor="project", n_iter_x=50, random_state=seed)
+        for f in name.split("_")[1:]:
+            if f.startswith("x"):
+                opts["n_iter_x"] = int(f[1:])
+            elif f.startswith("t"):
+                opts["tau"] = float(f[1:])
+            elif f == "nocf":
+                opts["cross_fit"] = False
+            elif f == "min":
+                opts["anchor"] = "project_min"
+            elif f == "noproj":
+                opts["anchor"] = False
+            elif f == "samex":
+                opts["x_model"] = None
+            else:
+                raise ValueError(name)
+        opts.update(kw)
+        return TRIAD(clf, **opts)
+    if name == "triad_legacy":
         return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
     if name == "triad_nocf":
         return TRIAD(clf, tau=tau, cross_fit=False, random_state=seed, **kw)
@@ -323,7 +379,10 @@ def _fold(method_name, clf_family, seed, tau, data: TaskData, qnames_for_method,
         m.fit(data.X[tr], data.cond[tr], data.design[tr], Q[tr], data.R[q_target][tr], data.subj[tr])
         out = m.predict_logit(data.X[te])
     extra = {}
-    if isinstance(m, TRIAD):
+    if isinstance(m, Triad):
+        extra = dict(pi=m.pi_, beta=[float(m.beta_)], sigma=[float(m.sigma_)], eps_C=m.eps_C_,
+                     eps_R=m.report_flip_rate(data.R[q_target][tr]), n_iter=m.n_iter_, n_x=m.n_x_used_, eta=float(m.eta_))
+    elif isinstance(m, TRIAD):
         beta, sigma = getattr(m, "beta_", None), getattr(m, "sigma_", None)
         extra = dict(pi=m.pi_, beta=None if beta is None else np.asarray(beta).tolist(),
                      sigma=None if sigma is None else np.asarray(sigma).tolist(), eps_C=m.eps_C_,
