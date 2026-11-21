@@ -94,7 +94,11 @@ class RawNet(nn.Module):
         return pe
 
     def forward(self, w):
-        """w [B, C, L] -> window log-odds [B]."""
+        """w [B, C, L] -> window log-odds [B] (the embedding is kept in self._h for a second head)."""
+        self._h = self.embed(w)
+        return self.out(self.drop(self._h)).squeeze(-1)
+
+    def embed(self, w):
         h = self.body(self.stem(w))
         if self.arch == "resnet":
             h = h.mean(-1)
@@ -105,7 +109,42 @@ class RawNet(nn.Module):
             t = h.transpose(1, 2)
             t = self.enc(t + self._pe(t.shape[1], t.shape[2], t.device)[None])
             h = t.mean(1)
-        return self.out(self.drop(h)).squeeze(-1)
+        return h
+
+
+class TwoHeadNet(RawNet):
+    """One temporal encoder with a state head (log-odds of the latent state) and a condition head (which condition a
+    window resembles): the two factors of TRIAD's instrument-marginalised detector.  The condition head follows the
+    intent tree of triad.itriad.ConditionHead: no stated intent vs. stated, stressor vs. calm, condition within intent."""
+
+    def __init__(self, n_ch, n_cond, arch="resnet", width=32, p_h=0.3, groups=None):
+        super().__init__(n_ch, arch, width, p_h)
+        self.out_c = nn.Linear(4 * width, n_cond)
+        self.out_g = nn.Linear(4 * width, 1)   # stressor vs. calm among stated intents
+        self.out_n = nn.Linear(4 * width, 1)   # no stated intent vs. stated
+        g = torch.zeros(n_cond, dtype=torch.long) if groups is None else torch.as_tensor(groups, dtype=torch.long)
+        self.register_buffer("grp", g)
+
+    def cond_logits(self):
+        return self.out_c(self.drop(self._h.float()))
+
+    def head_logits(self):
+        h = self.drop(self._h.float())
+        return self.out_c(h), self.out_g(h).squeeze(-1), self.out_n(h).squeeze(-1)
+
+    def tree_proba(self):
+        zc, zg, zn = (t.float() for t in self.head_logits())
+        has_none = bool((self.grp < 0).any())
+        has_stated = bool((self.grp >= 0).any())
+        p_none = torch.sigmoid(zn) if (has_none and has_stated) else torch.full_like(zg, 1.0 if has_none else 0.0)
+        two = bool((self.grp == 0).any() and (self.grp == 1).any())
+        p_s = torch.sigmoid(zg) if two else torch.full_like(zg, 1.0 if bool((self.grp == 1).any()) else 0.0)
+        out = torch.zeros_like(zc)
+        for g, pg in ((-1, p_none), (0, (1 - p_none) * (1 - p_s)), (1, (1 - p_none) * p_s)):
+            m = self.grp == g
+            if m.any():
+                out[:, m] = pg[:, None] * torch.softmax(zc[:, m], -1)
+        return out
 
 
 # ============================================================================================ training
@@ -124,7 +163,8 @@ class Ensemble:
     session log-odds; `predict(data)` the ensemble-mean session log-odds on new sessions.
     """
 
-    def __init__(self, data: RawData, subj, arch="resnet", K=3, lr=1e-3, wd=1e-2, epochs=30, batch=64, seed=0, device="cpu", amp=True):
+    def __init__(self, data: RawData, subj, arch="resnet", K=3, lr=1e-3, wd=1e-2, epochs=30, batch=64, seed=0, device="cpu", amp=True,
+                 n_cond=0, groups=None):
         self.data, self.arch, self.K, self.dev = data, arch, K, device
         self.epochs, self.batch = epochs, batch
         self.amp = amp and str(device).startswith("cuda")
@@ -134,7 +174,8 @@ class Ensemble:
         self.W = torch.as_tensor(data.W, device=device)
         self.ws = np.asarray(data.sess)
         self.n = len(data)
-        self.nets = [RawNet(data.W.shape[1], arch).to(device) for _ in range(K)]
+        self.nets = [(TwoHeadNet(data.W.shape[1], n_cond, arch, groups=groups) if n_cond else RawNet(data.W.shape[1], arch)).to(device)
+                     for _ in range(K)]
         self.opts = [torch.optim.AdamW(n.parameters(), lr=lr, weight_decay=wd) for n in self.nets]
         self.scheds = [torch.optim.lr_scheduler.OneCycleLR(o, max_lr=lr, total_steps=None, epochs=epochs,
                                                            steps_per_epoch=max(1, math.ceil((self.fold[self.ws] != k).sum() / batch)),
@@ -195,6 +236,25 @@ class Ensemble:
             with torch.autocast("cuda", enabled=self.amp):
                 out.append(net(W[i:i + size]).float())
         return torch.cat(out) if out else torch.zeros(0, device=self.dev)
+
+    @torch.no_grad()
+    def _window_both(self, net, W, size=256):
+        net.eval()
+        zs, ps = [], []
+        for i in range(0, len(W), size):
+            with torch.autocast("cuda", enabled=self.amp):
+                z = net(W[i:i + size]).float()
+                pc = net.tree_proba()
+            zs.append(z)
+            ps.append(pc)
+        return torch.cat(zs).cpu().numpy(), torch.cat(ps).cpu().numpy()
+
+    @torch.no_grad()
+    def predict_both(self, data: RawData):
+        """Ensemble-mean window state log-odds and condition probabilities."""
+        W = torch.as_tensor(data.W, device=self.dev)
+        out = [self._window_both(net, W) for net in self.nets]
+        return np.mean([o[0] for o in out], 0), np.mean([o[1] for o in out], 0)
 
     @torch.no_grad()
     def oof(self):
@@ -383,3 +443,83 @@ class TriadNet(_NeuralBase):
     def report_flip_rate(self, R):
         from .model import TRIAD
         return TRIAD._flip_rate(self.gamma_, np.asarray(R, dtype=float))
+
+
+class TriadMarginalNet(_NeuralBase):
+    """TRIAD with a temporal detector.  The latent-state model (report-constrained EM on the session features) gives the
+    posterior and the efficacies; one temporal network per bagged member reads the raw window and has a state head,
+    trained on the posterior, and a condition head, trained on the condition.  The deployed detector is the
+    instrument-marginalised predictive  P(S=1|w) = sum_c p(c|w) sigmoid(logit pi_c + eta (f(w) - m_c)),  with eta
+    calibrated on the reports from the out-of-fold state scores (triad.itriad)."""
+
+    def __init__(self, calibrate=True, marginal=True, **kw):
+        super().__init__(**kw)
+        self.calibrate, self.marginal = calibrate, marginal
+
+    def fit(self, data, cond, design, Q, R, subj, X=None):
+        import torch.nn.functional as F
+        from .itriad import InstrumentTriad, LinearPhysiology
+        cond, subj = np.asarray(cond), np.asarray(subj)
+        Q = np.asarray(Q, float)
+        Q = Q[:, None] if Q.ndim == 1 else Q
+        lat = InstrumentTriad(phys=lambda: LinearPhysiology(0.1), eta0=0.0, random_state=self.seed)
+        lat.fit(X, cond, design, Q, R, subj)
+        self.lat_ = lat
+        g = lat.gamma_
+        self.conds_ = list(np.unique(cond))
+        cid = np.array([self.conds_.index(c) for c in cond])
+        design = np.asarray(design)
+        cgroups = [int(np.round(np.mean(design[cond == c]))) for c in self.conds_]
+        sgrp = np.array([cgroups[k] for k in cid])
+        ens = Ensemble(data, subj, arch=self.arch, K=self.K, epochs=self.epochs, device=self.device, seed=self.seed,
+                       n_cond=len(self.conds_), groups=cgroups, **self.kw)
+        dev = self.device
+        yw = torch.as_tensor(g[ens.ws], dtype=torch.float32, device=dev)
+        cw = torch.as_tensor(cid[ens.ws], dtype=torch.long, device=dev)
+        gw = torch.as_tensor(sgrp[ens.ws], dtype=torch.long, device=dev)
+        has_none, two = bool((sgrp < 0).any() and (sgrp >= 0).any()), bool((sgrp == 0).any() and (sgrp == 1).any())
+
+        def loss_fn(net, z, bt):
+            zc, zg, zn = net.head_logits()
+            loss = F.binary_cross_entropy_with_logits(z, yw[bt]) + F.cross_entropy(zc, cw[bt])
+            gb = gw[bt]
+            if two:
+                st = gb >= 0
+                if st.any():
+                    loss = loss + F.binary_cross_entropy_with_logits(zg[st], (gb[st] == 1).float())
+            if has_none:
+                loss = loss + F.binary_cross_entropy_with_logits(zn, (gb < 0).float())
+            return loss
+
+        ens.step(None, loss_fn=loss_fn)
+        self.ens_ = ens
+        # calibration of the within-condition term on the reports (out-of-fold state scores, centred by condition)
+        f_oof = ens.oof()
+        e = np.zeros(len(g))
+        for c in self.conds_:
+            m = cond == c
+            e[m] = f_oof[m] - f_oof[m].mean()
+        ell = _safe_logit(np.array([lat.pi_[c] for c in cond]))
+        self.eta_ = lat.report_eta(ell, e, Q, lat.em_.sidx_) if self.calibrate else 1.0
+        zw, _ = ens.predict_both(data)
+        f_tr = np.bincount(ens.ws, weights=zw, minlength=ens.n) / ens.sess_count
+        self.m_ = np.array([f_tr[cond == c].mean() for c in self.conds_])
+        self.ell_ = _safe_logit(np.array([lat.pi_[c] for c in self.conds_]))
+        self.pi_, self.gamma_, self.eps_C_ = lat.pi_, g, lat.eps_C_
+        self.beta_ = float(np.ravel(lat.beta_)[0])
+        self.sigma_ = float(np.ravel(lat.sigma_)[0])
+        return self
+
+    def report_flip_rate(self, R):
+        from .model import TRIAD
+        return TRIAD._flip_rate(self.gamma_, np.asarray(R, dtype=float))
+
+    def predict_logit(self, data, return_windows=False):
+        zw, P = self.ens_.predict_both(data)
+        if self.marginal:
+            p = (P * (1.0 / (1.0 + np.exp(-(self.ell_[None, :] + self.eta_ * (zw[:, None] - self.m_[None, :])))))).sum(1)
+            lw = _safe_logit(p)
+        else:
+            lw = zw
+        d = np.bincount(data.sess, weights=lw, minlength=data.n) / np.bincount(data.sess, minlength=data.n).clip(min=1)
+        return (d, lw) if return_windows else d

@@ -139,6 +139,26 @@ class _SoftBase:
         return _predict_logit(self.clf_, X)
 
 
+class ConditionMeanReport(_SoftBase):
+    """B9, the manipulation-check practice: every session of a condition is labelled with the share of training
+    sessions of that condition whose report lies above the participant's median (a condition-level comparison of the
+    participant-centred reports), and a soft-label classifier is trained on that label."""
+
+    def __init__(self, clf):
+        self.clf = clf
+
+    def fit(self, X, cond, design, Q, R, subj, X_win=None, win_sess=None):
+        cond, r = np.asarray(cond), np.asarray(R, float)
+        mu = np.full(len(r), 0.5)
+        for c in np.unique(cond):
+            m = cond == c
+            if np.isfinite(r[m]).any():
+                mu[m] = np.nanmean(r[m])
+        self.mu_ = mu
+        self._fit_final(X, mu, X_win, win_sess)
+        return self
+
+
 # --------------------------------------------------------------------------- crowd-style EM baselines
 class DawidSkene(_SoftBase):
     """Two annotators (design, report) with class-conditional confusion; posterior -> soft-label classifier."""

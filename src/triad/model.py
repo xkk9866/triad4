@@ -105,8 +105,11 @@ class TRIAD:
         q_dist: "gauss" or "t" (Student-t with nu degrees of freedom; a heavy-tailed report likelihood whose
         log-likelihood ratio is bounded, so a single extreme questionnaire score cannot override the other views).
         anchor: report-anchored early stopping of the physiological sweeps (stop once the posterior's expected
-        disagreement with the binarised self-report rises more than anchor_tol above its best value); with
-        anchor=False exactly n_iter_x sweeps are run."""
+        disagreement with the binarised self-report rises more than anchor_tol above its best value).
+        True reproduces the original feature estimator, whose first physiological update sets the
+        reference unconditionally. With "cq_guarded" the completed design-and-report posterior
+        is already a feasible candidate and the first physiological update must pass the same
+        check as subsequent updates. False disables rejection."""
         self.clf, self.tau, self.cross_fit, self.n_folds = clf, tau, cross_fit, n_folds
         self.subject_baseline, self.use_c, self.use_q = subject_baseline, use_c, use_q
         self.lam_alpha, self.pi_prior, self.n_iter_cq, self.n_iter_x, self.tol = lam_alpha, pi_prior, n_iter_cq, n_iter_x, tol
@@ -314,12 +317,14 @@ class TRIAD:
         return pool(lg, ws, n) - prior
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None):
+    def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None, cross_fit_groups=None):
         """X [n,d]; cond [n] hashable condition ids; design [n] in {0,1,-1}; Q [n,M] (NaN ok); subj [n] ids.
 
         R (binarised report, NaN for ties) is used only as the anchor of the early-stopping rule for the physiological
         sweeps; when omitted it is derived from Q by a participant median split.
         X_win [n_w,d] / win_sess [n_w] optionally provide window-level features (index into sessions) for the X view.
+        cross_fit_groups can keep interacting participants in the same sensor fold while estimating
+        individual questionnaire baselines for each participant. Defaults to the participant ID.
         """
         if subj is None:  # called positionally as fit(X, cond, design, Q, subj)
             subj, R = R, None
@@ -332,6 +337,14 @@ class TRIAD:
         if Q.ndim == 1:
             Q = Q[:, None]
         subj = np.asarray(subj)
+        sensor_group = subj if cross_fit_groups is None else np.asarray(cross_fit_groups)
+        if cross_fit_groups is not None:
+            if sensor_group.shape != subj.shape or sensor_group.ndim != 1:
+                raise ValueError("Supply one cross-fitting group per session.")
+            if any(len(np.unique(sensor_group[subj == s])) != 1 for s in np.unique(subj)):
+                raise ValueError("A participant must belong to one sensor cross-fitting group.")
+            if self.cross_fit and len(np.unique(sensor_group)) < 2:
+                raise ValueError("Sensor cross-fitting needs at least two groups.")
         self.subj_index_ = {s: i for i, s in enumerate(np.unique(subj))}
         sidx = np.array([self.subj_index_[s] for s in subj])
         self.n_subj_ = len(self.subj_index_)
@@ -353,6 +366,14 @@ class TRIAD:
         self._gamma_cq = gamma.copy()
         self.lam_hist_, self.lam_ = [], 0.0
         self.D_ref_ = None
+        self.cq_disagreement_ = None
+        self.guard_history_ = []
+        self.n_x_accepted_ = 0
+        cq_guarded = self.anchor == "cq_guarded"
+        if cq_guarded and self.n_iter_cq < 1:
+            raise ValueError("cq_guarded requires at least one design-and-report sweep")
+        if cq_guarded and self.anchor_tol < 0:
+            raise ValueError("cq_guarded requires nonnegative anchor_tol")
         xterm = np.zeros(n)
         it, n_x_done = 0, 0
         with_x = False
@@ -365,12 +386,16 @@ class TRIAD:
                     break
             if with_x and n_x_done >= self.n_iter_x:
                 break
+            if with_x and n_x_done == 0 and Ranchor is not None:
+                self.cq_disagreement_ = self._flip_rate(gamma, Ranchor)
+                if cq_guarded:
+                    best = (self.cq_disagreement_, self._snapshot(gamma))
             # M-step
             self.pi_ = self._m_pi(gamma, cond) if self.use_c else {c: float(gamma.mean()) for c in np.unique(cond)}
             if self.use_q:
                 self.alpha_, self.beta_, self.sigma_ = self._m_q(gamma, Q, sidx)
             if with_x:
-                xterm = self._x_loglr(X, gamma, subj)
+                xterm = self._x_loglr(X, gamma, sensor_group)
             # E-step
             lg = _safe_logit(np.array([self.pi_[c] for c in cond]))
             if self.use_q:
@@ -397,13 +422,15 @@ class TRIAD:
             it += 1
             if with_x:
                 n_x_done += 1
-                if self.anchor is True and Ranchor is not None:
+                if (self.anchor is True or cq_guarded) and Ranchor is not None:
                     # report-anchored early stopping: a physiological sweep is accepted only while the posterior keeps
                     # (or improves) its agreement with the self-report view.  The classifier view is flexible enough to
                     # represent any partition of the physiology, so left alone it can redefine the state (e.g. moving
                     # vs. sitting); the reports, which are independent of both design and sensors, anchor it.
                     eps_now = self._flip_rate(gamma, Ranchor)
-                    if best is None or eps_now <= best[0] + self.anchor_tol:
+                    accepted = best is None or eps_now <= best[0] + self.anchor_tol
+                    self.guard_history_.append((eps_now, bool(accepted)))
+                    if accepted:
                         if best is None or eps_now < best[0]:
                             best = (eps_now, self._snapshot(gamma))
                         else:
@@ -411,12 +438,14 @@ class TRIAD:
                     else:
                         gamma = self._restore(best[1])
                         break
+                self.n_x_accepted_ += 1
             if delta < self.tol:
                 if with_x or not use_x:
                     break
                 with_x = True  # C+Q phase converged: move on to the X iterations
         self.n_iter_ = it
         self.n_x_used_ = n_x_done
+        self.n_x_attempted_ = n_x_done
         self.gamma_ = gamma
         self.cond_ = cond
         self.design_ = design
@@ -487,12 +516,19 @@ class TRIAD:
 
     def _snapshot(self, gamma):
         return dict(gamma=gamma.copy(), pi=dict(self.pi_), alpha=getattr(self, "alpha_", None),
-                    beta=getattr(self, "beta_", None), sigma=getattr(self, "sigma_", None))
+                    beta=getattr(self, "beta_", None), sigma=getattr(self, "sigma_", None),
+                    lam_used=getattr(self, "lam_used_", None), eb=getattr(self, "eb_", None),
+                    gamma_cq=self._gamma_cq)
 
     def _restore(self, snap):
         self.pi_ = dict(snap["pi"])
         if snap["alpha"] is not None:
             self.alpha_, self.beta_, self.sigma_ = snap["alpha"], snap["beta"], snap["sigma"]
+        if snap["lam_used"] is not None:
+            self.lam_used_ = snap["lam_used"]
+        if snap["eb"] is not None:
+            self.eb_ = snap["eb"]
+        self._gamma_cq = snap["gamma_cq"]
         return snap["gamma"].copy()
 
     def report_flip_rate(self, R):

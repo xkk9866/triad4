@@ -2,7 +2,7 @@
 
 Modalities used: Shimmer3 ECG (512 Hz, lead LL-RA), Shimmer3 GSR (128 Hz), Empatica E4 (1 Hz merged: EDA, HR, TEMP,
 ACC), AFFDEX facial emotions (~15 Hz).  Self-report: NASA-TLX short form, two 7-point items per task
-(A = mental/effort, B = physical).  The dataset also ships a per-task STRESS/NO-STRESS label that is derived from
+(A = overall effort (mental and physical), B = physical demand).  The dataset also ships a per-task STRESS/NO-STRESS label that is derived from
 the questionnaire (it varies within participant across tasks), which we keep as q_dslabel for reference.
 
 Design condition: Baseline = 0 (relaxing/emotional videos), Task 1-5 = 1 (programming tasks).  `complexity`

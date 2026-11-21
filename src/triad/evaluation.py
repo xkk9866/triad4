@@ -19,8 +19,8 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from .baselines import (AgreementFilter, ConditionOnly, DawidSkene, NoiseRobustMLP, Raykar, ReportOnly,
-                        ReportRegression, TwoHead)
+from .baselines import (AgreementFilter, ConditionMeanReport, ConditionOnly, DawidSkene, NoiseRobustMLP, Raykar,
+                        ReportOnly, ReportRegression, TwoHead)
 from .model import TRIAD
 from .triad import Triad
 
@@ -33,8 +33,17 @@ DATASETS = {
     "mphrc_all": dict(file="mphrc_windows.csv", questionnaires=["q_stai", "q_nasa", "q_arousal"], primary="q_stai", day=None),
     "wesad": dict(file="wesad_windows.csv", questionnaires=["q_stai6", "q_panas_na", "q_arousal"], primary="q_stai6"),
     "sensecobot": dict(file="sensecobot_windows.csv", questionnaires=["q_nasaAB", "q_nasaA", "q_nasaB"], primary="q_nasaAB"),
+    # wrist-worn E4, stress-induction protocol with one stress rating per stage (30-s windows)
+    "wdd": dict(file="wdd_windows.csv", questionnaires=["q_stress"], primary="q_stress"),
+    # six cognitive tasks at three difficulty levels each (same task, three doses); wrist band at 1 Hz, 30-s windows
+    "cogload": dict(file="cogload_windows.csv", questionnaires=["q_tlx", "q_mental", "q_frustration"], primary="q_tlx"),
+    # eight film clips of four emotion types and blue screens, all watched seated; continuous arousal/valence ratings
+    # knowledge work under email interruptions and time pressure (SWELL-KW); per-minute HR, RMSSD, SCL
+    "swell": dict(file="swell_windows.csv", questionnaires=["q_stress", "q_effort", "q_arousal"], primary="q_stress",
+                  max_nan=0.6),  # the released heart-rate stream is missing for about half of the minutes
+    "case": dict(file="case_windows.csv", questionnaires=["q_arousal", "q_valence"], primary="q_arousal"),
 }
-NON_FEATURE = {"dataset", "subject", "session", "condition", "design", "win_start", "day", "complexity"}
+NON_FEATURE = {"dataset", "subject", "session", "condition", "design", "win_start", "day", "complexity", "segment"}
 
 
 # --------------------------------------------------------------------------- classifiers
@@ -116,9 +125,16 @@ def _clean_features(df, feat_cols, max_nan=0.3):
     return X[keep]
 
 
-def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=False):
+REST = {"mphrc": ["rest"], "mphrc_all": ["rest"], "wesad": ["base"], "sensecobot": ["baseline"], "wdd": ["baseline"],
+        "swell": ["neutral"], "cogload": ["rest", "baseline"], "case": ["blue"]}
+
+
+def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=False, *, csv_path=None, norm="all"):
+    """norm="all": z-score each feature over all of the participant's windows (label-free, the default);
+    norm="rest": subtract the mean of the participant's resting-baseline windows and divide by their standard
+    deviation over all windows (a physiological-baseline correction)."""
     cfg = DATASETS[name]
-    df = pd.read_csv(os.path.join(PROC, cfg["file"]))
+    df = pd.read_csv(os.path.join(PROC, cfg["file"]) if csv_path is None else csv_path)
     if cfg.get("day") is not None:
         df = df[df["day"] == cfg["day"]]
     if name == "sensecobot":
@@ -130,7 +146,7 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
     qn = questionnaires or cfg["questionnaires"]
     qcols = [c for c in df.columns if c.startswith("q_")]
     feat_cols = [c for c in df.columns if c not in NON_FEATURE and c not in qcols]
-    Xw = _clean_features(df, feat_cols)
+    Xw = _clean_features(df, feat_cols, max_nan=cfg.get("max_nan", 0.3))
     feat_names = list(Xw.columns)
     # drop windows with (almost) no valid features (e.g. recordings with corrupted timestamps)
     valid = Xw.notna().mean(1) > 0.2
@@ -138,16 +154,21 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
     Xw = np.array(Xw, dtype=float)  # explicit copy: pandas may hand out a read-only view
     subj_w = df["subject"].to_numpy()
     if per_subject_norm:  # label-free, uses only the participant's own windows
+        rest_w = df["condition"].isin(REST.get(name, [])).to_numpy()
         for s in np.unique(subj_w):
             m = subj_w == s
             mu = np.nanmean(Xw[m], 0)
             sd = np.nanstd(Xw[m], 0) + 1e-6
+            if norm == "rest" and (m & rest_w).sum() > 0:
+                mu_r = np.nanmean(Xw[m & rest_w], 0)
+                mu = np.where(np.isfinite(mu_r), mu_r, mu)
             Xw[m] = (Xw[m] - mu) / sd
     med = np.nanmedian(Xw, 0)
     Xw = np.where(np.isfinite(Xw), Xw, med)
     Xw = np.where(np.isfinite(Xw), Xw, 0.0)
-    if name == "sensecobot":
-        keep = (df["condition"] != "baseline").to_numpy()
+    if name in ("sensecobot", "cogload", "case", "swell"):  # periods without a genuine report serve the normalisation only
+        # (CASE: during the blue screens between clips the rating joystick rests at its neutral position)
+        keep = (~df["condition"].isin(["baseline", "rest", "blue"])).to_numpy()
         df, Xw, subj_w = df[keep], Xw[keep], subj_w[keep]
     df = df.reset_index(drop=True)
     sess = df["session"].to_numpy()
@@ -199,8 +220,53 @@ def make_method(name: str, clf_family: str, seed: int = 0, tau: float = 1.0, **k
         return DawidSkene(clf)
     if name == "raykar":
         return Raykar(clf)
+    if name == "condmean":
+        return ConditionMeanReport(clf)
     if name.startswith("mlp_"):
         return NoiseRobustMLP(loss=name.split("_", 1)[1], seed=seed)
+    # ---- TRIAD of the revised paper (report-constrained posterior, instrument-marginalised calibrated detector)
+    if name == "itriad" or name.startswith("itriad+"):
+        from .itriad import FamilyPhysiology, InstrumentTriad, LinearPhysiology
+        opts, em = dict(random_state=seed), {}
+        C, nested = 0.1, True
+        for f in name.split("+")[1:]:
+            if f == "nomarg":      # deploy the state head alone (the first-submission detector)
+                opts["marginal"] = False
+            elif f == "eta1":      # within-condition term at unit weight
+                opts["calibrate"] = False
+            elif f == "eta0":      # no within-condition term: efficacy-weighted condition head only
+                opts["eta0"] = 0.0
+            elif f == "cq":        # design-and-report posterior (no physiological sweeps)
+                em["tau"] = 0.0
+            elif f == "noanchor":  # 16 physiological sweeps without the report-validity constraint
+                em["anchor"] = False
+            elif f == "nocf":
+                em["cross_fit"] = False
+            elif f == "noc":
+                em["use_c"] = False
+            elif f == "noq":
+                em["use_q"] = False
+            elif f == "noalpha":
+                em["subject_baseline"] = False
+            elif f == "student":
+                em["q_dist"], em["nu"] = "t", 4.0
+            elif f.startswith("a"):
+                em["pi_prior"] = float(f[1:])
+            elif f.startswith("C"):
+                C = float(f[1:])
+            elif f == "flat":      # one multinomial condition head (no selection)
+                opts["head"] = "flat"
+            elif f == "nested":    # condition head factorised through the design intent (no selection)
+                opts["head"] = "nested"
+            else:
+                raise ValueError(name)
+        if clf_family in (None, "lr"):
+            opts["phys"] = (lambda C=C, n=nested: LinearPhysiology(C, n))
+        else:
+            opts["phys"] = (lambda fam=clf_family, sd=seed, n=nested: FamilyPhysiology(make_clf(fam, sd), nested=n))
+        opts.update(em)
+        opts.update(kw)
+        return InstrumentTriad(**opts)
     # ---- TRIAD (report-conditional likelihood, this revision) and its ablations
     if name == "triad" or name.startswith("triad+"):
         opts = dict(random_state=seed)
@@ -232,6 +298,11 @@ def make_method(name: str, clf_family: str, seed: int = 0, tau: float = 1.0, **k
     # ---- the estimator of the first submission (EM with a rejection constraint), kept for comparison
     if name == "triadem":
         return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
+    if name == "triadem_guarded":
+        return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, anchor="cq_guarded", **kw)
+    if name == "triadre":  # participant baseline integrated out (random effects, exact E-step)
+        from .remodel import TRIADRE
+        return TRIADRE(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
     if name == "triadem_cq":
         return TRIAD(clf, tau=0.0, **kw)
     if name == "triadem_noanchor":
@@ -386,7 +457,8 @@ def _fold(method_name, clf_family, seed, tau, data: TaskData, qnames_for_method,
         beta, sigma = getattr(m, "beta_", None), getattr(m, "sigma_", None)
         extra = dict(pi=m.pi_, beta=None if beta is None else np.asarray(beta).tolist(),
                      sigma=None if sigma is None else np.asarray(sigma).tolist(), eps_C=m.eps_C_,
-                     eps_R=m.report_flip_rate(data.R[q_target][tr]), n_iter=m.n_iter_, n_x=m.n_x_used_)
+                     eps_R=m.report_flip_rate(data.R[q_target][tr]), n_iter=m.n_iter_, n_x=m.n_x_used_,
+                     eta=float(getattr(m, "eta_", np.nan)), nested=float(getattr(m, "nested_", np.nan)))
         if hasattr(m, "v_"):
             extra["v"] = {str(k): float(v) for k, v in m.v_.items()}
             extra["x_cal"] = [float(v) for v in getattr(m, "x_cal_", (np.nan, np.nan, np.nan))]

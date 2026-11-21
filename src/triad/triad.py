@@ -93,7 +93,7 @@ class Triad:
 
     def __init__(self, clf=None, x_model="auto", n_folds=5, a=20.0, max_sweeps=12, tol=2e-3, use_x=True, use_c=True,
                  use_q=True, learn_eta=True, eta0=1.0, cross_fit=True, loco=False, subject_baseline=True, deploy="soft",
-                 grid=96, random_state=0, verbose=False):
+                 grid=96, random_state=0, verbose=False, exact_two_visits=True):
         self.clf, self.n_folds, self.a, self.loco = clf, n_folds, a, loco
         self.x_model = _ScaledLR() if x_model == "auto" else x_model
         self.max_sweeps, self.tol = max_sweeps, tol
@@ -101,6 +101,7 @@ class Triad:
         self.learn_eta, self.eta0, self.cross_fit = learn_eta, eta0, cross_fit
         self.subject_baseline, self.deploy, self.grid = subject_baseline, deploy, grid
         self.random_state, self.verbose = random_state, verbose
+        self.exact_two_visits = exact_two_visits
 
     # ------------------------------------------------------------------ fit
     def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None):
@@ -126,7 +127,8 @@ class Triad:
             self.n_x_used_, self.history_ = 0, []
         else:
             rl = ReportLikelihood(p0, a=self.a, grid=self.grid, learn_eta=self.learn_eta, eta0=self.eta0,
-                                  shared_baseline=not self.subject_baseline, use_cond=self.use_c)
+                                  shared_baseline=not self.subject_baseline, use_cond=self.use_c,
+                                  exact_two_visits=self.exact_two_visits)
             rl.fit(cidx, q, sidx, d=None)
             gamma = rl.posterior(None)["gamma"]
             self.gamma_cq_ = gamma.copy()

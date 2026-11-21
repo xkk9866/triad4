@@ -12,7 +12,7 @@ print(ds, "sessions", len(d.subj), "subjects", len(np.unique(d.subj)), "feats", 
 R, D = d.R[q], d.design.astype(float)
 ok = np.isfinite(R) & (D >= 0)
 print(f"agreement C vs R[{q}]: {(R[ok] == D[ok]).mean():.3f} on n={ok.sum()}")
-for m in ["cond", "report", "filter", "ds", "raykar", "triad_cq", "triad"]:
+for m in ["cond", "report", "filter", "ds", "raykar", "condmean", "itriad"]:
     t0 = time.time()
     s, ex = loso(m, d, q, clf_family=clf, n_jobs=16)
     r = metrics(s, d, q)

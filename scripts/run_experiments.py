@@ -28,10 +28,13 @@ DETERMINISTIC = {"lr", "lr1"}
 
 def method_kwargs(method):
     """Translate a method tag into (loso method name, kwargs)."""
+    # "triad" is the estimator of the paper (EM with the report-validity constraint, evaluation name "triadem")
+    if method == "triad":
+        return "triadem", {}
     if method == "triad_mq":
-        return "triad", dict(multi_q=True)
+        return "triadem", dict(multi_q=True)
     if method.startswith("triad_a"):
-        return "triad", dict(pi_prior=float(method[7:]))
+        return "triadem", dict(pi_prior=float(method[7:]))
     return method, {}
 
 

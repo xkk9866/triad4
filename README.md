@@ -1,79 +1,89 @@
 # TRIAD
 
-Three-view latent-state inference for wearable stress sensing.
+Triangulating design conditions, self-reports and physiology in wearable stress sensing.
 
 **Code:** https://github.com/xkk9866/triad4
 
-TRIAD estimates a latent activation state from three views a wearable study already collects: the designed condition, one primary questionnaire, and physiology. The fit returns a posterior, a deployed detector, a manipulation check per condition, a report-noise rate, and an AUC ceiling.
-
-This repository contains the estimator, processed window features, experiment scripts, and cached summary results.
+A wearable stress study records two accounts of every session: the condition the experimenter assigned and the
+participant's self-report. TRIAD treats the condition as an instrument whose manipulation efficacy is estimated, the
+report as a measurement with a person-specific baseline, and physiology as a cross-fitted third measurement constrained
+by agreement with the reports. Its deployed detector reads physiology alone: it estimates which condition a recording
+resembles (an intent tree whose stressor-versus-calm factor is the condition-only classifier), converts that into the
+probability of the state through the estimated efficacies, and adds within-condition physiology with a weight
+calibrated on the reports. Without a gold standard, the fit also returns each condition's efficacy, the noise of both
+labels, the ceiling that noise places on any detector, and how much state information physiology carries within a task.
 
 ## Repository layout
 
 ```
 src/triad/
-  model.py         three-view latent-state EM
-  graded.py        continuous-activation variant
-  baselines.py     condition-only, report-only, two-head, noise-robust, crowd models
-  evaluation.py    dataset loading, leave-one-subject-out driver, metrics
-  features.py      window features for WESAD and SenseCobot
-  data/            builders for data/processed/*_windows.csv
+  itriad.py        TRIAD of the revised paper: latent-state posterior + instrument-marginalised detector
+  model.py         three-view latent-state EM (posterior, report-validity constraint, cross-fitting)
+  latent.py        report likelihoods            two_visit.py  repeated-visit report likelihood
+  baselines.py     B1-B9: condition-only, report-only, regression, two-head, noise-robust MLPs,
+                   agreement filter, Dawid-Skene, Raykar, condition-mean report
+  net.py           temporal networks (ResNet-1D, CNN-BiGRU, CNN-Transformer) and the TRIAD network head
+  evaluation.py    dataset loading, leave-one-subject-out driver, metrics, method registry
+  graded.py, remodel.py, triad.py   variants used by ablations and the first-submission detector
+  data/            builders of data/processed/*_windows.csv from the original archives
 scripts/
-  run_experiments.py   leave-one-subject-out benchmark grid
-  semi_synthetic.py    study with a known latent state
-  smoke.py             short sanity check
-data/processed/        60 s window features and questionnaires
-results/summary.json
-results/semi_synthetic_*.json
+  revision_grid.py         LOSO grid: --block main | trees | ablation | rest | extra
+  run_neural.py            temporal networks on raw 60 s windows (GPU)
+  revision_semisynth.py    semi-synthetic studies with a known state (teacher and injection generators)
+  sensitivity_violations.py  violated assumptions (demand, correlated error, task physiology, held-out error)
+  intent_flip.py           manipulation-failure stress test (one condition's intent inverted at a time)
+  revision_extras.py       variance decomposition, efficacy bootstrap, ranking fidelity
+  revision_tables.py       every table and statistic of the paper -> paper/tables, results/revision_summary.json
+  revision_figures.py      every figure -> paper/figures
+  package_final.py         resubmission package -> dist/resubmission_final
+data/processed/            60 s window features and questionnaires of the seven corpora
+results/
+  runs/                    per-session LOSO scores of every method (seed 0)
+  revision_summary.json    all numbers of the tables
+  revision_semisynth_s0.json, revision_sensitivity_s0.json, intent_flip_rev_lr.json, revision_extras.json
+paper/                     revised manuscript, supplement, response letter, tracked-changes version (round1/ = first submission)
 ```
 
 ## Datasets
 
-| Dataset | Source | Licence | What we ship |
-|---|---|---|---|
-| MultiPhysio-HRC | Bussolan et al., *Robotics* 14(12):184, 2025 (Zenodo) | research use | released 60 s features, STAI-Y1 / NASA-TLX / SAM |
-| WESAD | Schmidt et al., ICMI 2018 | research use | RespiBAN chest signals, 37 features, STAI-6 / PANAS / SAM |
-| SenseCobot | Borghi et al., HRI 2024 (Zenodo 10.5281/zenodo.8363762) | CC-BY 4.0 | Shimmer ECG/GSR, E4, AFFDEX, 65 features, NASA-TLX items |
+| Dataset | Source | What we ship |
+|---|---|---|
+| MultiPhysio-HRC | Bussolan et al., *Robotics* 14(12):184, 2025 | released 60 s features, STAI-Y1 / NASA-TLX / SAM |
+| WESAD | Schmidt et al., ICMI 2018 | RespiBAN chest features, STAI-6 / PANAS / SAM |
+| SenseCobot | Borghi et al., HRI 2024 | Shimmer ECG/GSR and E4 features, NASA-TLX |
+| SWELL-KW, Stress-and-Exercise, CASE, CogLoad | see the paper, Section 5.1 | window features and ratings |
 
-Raw recordings are not redistributed. `data/processed/*_windows.csv` are derived windows and are enough to rerun the experiments. To rebuild them from the original archives:
+Raw recordings are not redistributed; the builders in `src/triad/data/` recreate the window files from the original
+archives (environment variables `TRIAD_<CORPUS>_DIR`, default `data/raw/<corpus>/`).
 
-```powershell
-$env:TRIAD_MPHRC_DIR      = "<path>\MultiPhysio-HRC\features"
-$env:TRIAD_WESAD_DIR      = "<path>\WESAD"
-$env:TRIAD_SENSECOBOT_DIR = "<path>\SenseCobot"
-python -m triad.data.mphrc
-python -m triad.data.wesad
-python -m triad.data.sensecobot
-```
-
-Unset, the builders look under `data/raw/<corpus>/`.
-
-## Reproduce the experiments
+## Reproduce the paper
 
 ```powershell
 pip install -r requirements.txt
 $env:PYTHONPATH = "src"
-
-python scripts/run_experiments.py --datasets mphrc wesad sensecobot mphrc_all --families lr --level task --qs all
-python scripts/semi_synthetic.py --mode uniform --reps 3
-python scripts/semi_synthetic.py --mode structured --reps 5
+python scripts/revision_grid.py --block main trees ablation rest extra
+python scripts/revision_grid.py --block main trees --datasets sensecobot --q q_nasaA
+python scripts/run_neural.py --archs resnet crnn tfm --methods cond report twohead ds raykar itriad --gpus 0
+python scripts/revision_semisynth.py
+python scripts/sensitivity_violations.py --methods cond report twohead filter ds raykar condmean triadem itriad --seed 0 --out results/revision_sensitivity_s0.json
+python scripts/intent_flip.py
+python scripts/revision_extras.py
+python scripts/revision_tables.py
+python scripts/revision_figures.py
 ```
 
-Runs are cached under `results/runs/<dataset>/<questionnaire>/<level>/<family>/`. `--force` recomputes.
+All results use seed 0 and leave-one-subject-out evaluation. Runs are cached under
+`results/runs/<dataset>/<questionnaire>/<level>/<family>/<method>_s0.{json,npz}`; `--force` recomputes.
 
 ## Use TRIAD on your own data
 
 ```python
-from triad.model import TRIAD
-from sklearn.linear_model import LogisticRegression
+from triad.itriad import InstrumentTriad
 
-m = TRIAD(clf=LogisticRegression(C=0.1, max_iter=5000))
-m.fit(X, cond, design, Q, None, subj)
-scores = m.predict_logit(X_new)
-m.pi_
-m.label_noise(R)
+m = InstrumentTriad()                      # logistic heads; FamilyPhysiology(proto) for tree ensembles
+m.fit(X, cond, design, Q, None, subj)      # X: n x d features; cond: condition ids; design: 1 / 0 / -1 intent
+p = m.predict_proba(X_new)                 # P(state | physiology) for new sessions
+m.pi_                                      # manipulation efficacy per condition
+m.eta_                                     # how much within-condition physiology the reports corroborate
+m.gamma_                                   # posterior of the training sessions
 ```
-
-`X` is an `n x d` feature matrix, `cond` are condition names, `design` is the intended 0/1/−1 label, `Q` is an `n x m` questionnaire matrix, and `subj` are participant ids.
-
-Key options: `pi_prior` (default 20), `tau` (default 1), `n_iter_x` (default 16), `anchor` / `anchor_tol` (report-validity constraint, on / 0.005), `cross_fit` / `n_folds` (on / 5).

@@ -27,6 +27,7 @@ Three properties follow from the form of rho (Propositions 4.5-4.6 of the paper)
 from __future__ import annotations
 
 import numpy as np
+from .two_visit import TwoVisitLikelihood
 import torch
 
 _DT = torch.float64
@@ -48,12 +49,14 @@ class ReportLikelihood:
     """
 
     def __init__(self, p0, a=20.0, grid=96, learn_eta=True, eta0=0.0, shared_baseline=False, use_cond=True,
-                 max_iter=300, tol=1e-9):
+                 max_iter=300, tol=1e-9, exact_two_visits=True):
         self.p0 = np.asarray(p0, dtype=float)
         self.a, self.grid, self.learn_eta, self.eta0 = float(a), int(grid), learn_eta, float(eta0)
         self.shared_baseline, self.use_cond = shared_baseline, use_cond
         self.max_iter, self.tol = max_iter, tol
         self.theta_ = None
+        self.exact_two_visits = exact_two_visits
+        self._two_visit = None
 
     # ------------------------------------------------------------------ data-dependent constants
     def _prepare(self, cond, q, subj):
@@ -152,6 +155,41 @@ class ReportLikelihood:
     # ------------------------------------------------------------------ fit / posterior
     def fit(self, cond, q, subj, d=None, warm=True):
         """cond [n] int in 0..K-1, q [n] (NaN = no report), subj [n] int in 0..N-1, d [n] physiological log-odds or None."""
+        if self.exact_two_visits and self.use_cond and not self.shared_baseline:
+            pairs = TwoVisitLikelihood.row_pairs(subj, q)
+            if pairs is not None:
+                previous = self._two_visit
+                model = TwoVisitLikelihood(pairs, cond, q, self.p0, self.a, self.eta0, self.learn_eta)
+                initial = model.initial()
+                if warm and previous is not None:
+                    initial = previous.theta.copy()
+                    ratio = previous.scale/model.scale
+                    initial[-5] = (initial[-5]*previous.scale + previous.origin-model.origin)/model.scale
+                    initial[-4] *= ratio
+                    initial[-3] += np.log(ratio)
+                    initial[-2] *= ratio**2
+                self.loglik_, self.logprior_ = model.fit(d, initial, self.max_iter, self.tol)
+                self._two_visit = model
+                self.b_ = model.theta[:-5].copy()
+                mu,beta,log_sigma,person_variance,eta = model.theta[-5:]
+                self.mu_ = float(mu*model.scale+model.origin)
+                self.beta_ = float(beta*model.scale)
+                self.sigma_ = float(np.exp(log_sigma)*model.scale)
+                self.tau_ = float(np.sqrt(person_variance)*model.scale)
+                self.eta_ = float(eta) if d is not None else 0.
+                rho = model.posterior(d,False)['rho']
+                index = np.asarray(cond,dtype=int)
+                count = np.bincount(index,minlength=len(self.p0))
+                self.pi_ = np.bincount(index,weights=rho,minlength=len(count))/np.maximum(1,count)
+                # Preserve the conventional optimizer-state representation in original report units.
+                tiny = np.finfo(float).tiny
+                safe_eta = np.clip(eta,1e-15,1-1e-15)
+                self.theta_ = dict(b=_t(self.b_),eta_raw=_t(np.log(safe_eta/(1-safe_eta))),
+                                   log_beta=_t(np.log(max(self.beta_,tiny))),log_sigma=_t(np.log(self.sigma_)),
+                                   mu=_t(self.mu_),log_tau=_t(np.log(max(self.tau_,tiny))))
+                return self
+        if self._two_visit is not None:
+            self._two_visit, self.theta_ = None, None
         self._prepare(cond, q, subj)
         th = self._init_theta() if (self.theta_ is None or not warm) else {k: v.clone().requires_grad_(True) for k, v in self.theta_.items()}
         dd = None if d is None else _t(d)
@@ -185,6 +223,8 @@ class ReportLikelihood:
 
         Returns dict(gamma, rho, alpha) with rho the prior of the state given condition (and physiology) and alpha the
         posterior mean of each participant's baseline."""
+        if self._two_visit is not None:
+            return self._two_visit.posterior(d,use_report)
         c, th = self._c, self.theta_
         dd = None if d is None else _t(d)
         lf1, lf0, lr, l1r, rl = self._session_terms(th, dd)
@@ -212,5 +252,7 @@ class ReportLikelihood:
     @torch.no_grad()
     def report_loglik(self, d=None):
         """Marginal log-likelihood of the reports (without the efficacy prior) at the fitted parameters."""
+        if self._two_visit is not None:
+            return self._two_visit.data_loglik(d)
         ll, _, _ = self._loglik(self.theta_, None if d is None else _t(d))
         return float(ll)

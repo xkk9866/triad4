@@ -4,31 +4,20 @@ __pycache__/
 .venv/
 venv/
 .env
-logs/
 
-# Raw recordings are not redistributed
+# Raw recordings and large derived signals are not redistributed
 data/raw/
+data/processed/*_raw*.npz
 
-# Manuscripts, exemplars, submission packs (not part of the public code repo)
+# Manuscript and submission packages (not part of the public code repo)
 paper/
-papers/
-docs/
 dist/
-ccfa-review-reports/
-SUPPLEMENTARY.md
-scripts/compose_*.py
-scripts/label_genimage_figures.py
-scripts/make_video.py
-scripts/build_submission.py
-scripts/make_journal_figures.py
-scripts/make_tables.py
-scripts/count_ai_section.py
-scripts/_ocr_check.py
-scripts/list_exhibits.py
-scripts/dev_*.py
-scripts/pilot_*.py
+
+# Per-run caches (rebuilt by the scripts; shipped in the supplementary archive)
 results/runs/
-results/*_oldgen.json
+results/intent_flip/
+results/flip_parts/
+results/logs/
 
 # Compiled artefacts
 *.pdf
@@ -41,20 +30,13 @@ results/*_oldgen.json
 *.fls
 *.fdb_latexmk
 *.synctex.gz
-*.abs
 
 # Editor
 .DS_Store
 .idea/
 .vscode/
 
-# Private notes (server credentials, reviews) and large derived signals
+# Private notes (server credentials, reviews)
 *.txt
 !requirements*.txt
-data/processed/*_raw*.npz
 *.bak
-results/*_v0.json
-scripts/make_prl_*.py
-scripts/make_fig1_svg.py
-scripts/render_svg.py
-scripts/fig1_extract.py

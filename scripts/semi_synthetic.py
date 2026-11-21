@@ -117,7 +117,7 @@ if __name__ == "__main__":
                     key = (eC if pf is None else None, eR, rep, m, pf)
                     if key in done:
                         continue
-                    res = loso(m, dd, "q_syn", clf_family=a.family, seed=rep, n_jobs=a.n_jobs, level=a.level)
+                    res = loso("triadem" if m == "triad" else m, dd, "q_syn", clf_family=a.family, seed=rep, n_jobs=a.n_jobs, level=a.level)
                     auc = roc_auc_score(S, res[0])
                     row = dict(eps_C=eC if pf is None else None, pi_fail=pf, eps_R=eR, rep=rep, method=m, auc_S=auc, **info)
                     if res[1] and res[1][0]:

@@ -38,13 +38,13 @@ PROC = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..",
 FS = 64.0
 
 
-def _save(name, sig, sess, subj, channels):
+def _save(name, sig, sess, subj, channels, out=None):
     order = np.argsort(np.array(sess))
     sig, sess, subj = [sig[k] for k in order], [sess[k] for k in order], [subj[k] for k in order]
     length = np.array([len(s) for s in sig], dtype=np.int64)
     start = np.concatenate([[0], np.cumsum(length)[:-1]]).astype(np.int64)
     x = np.concatenate(sig, 0).astype(np.float32)
-    out = os.path.join(PROC, f"{name}_raw.npz")
+    out = out or os.path.join(PROC, f"{name}_raw.npz")
     np.savez_compressed(out, x=x, start=start, length=length, session=np.array(sess), subject=np.array(subj),
                         channels=np.array(channels), fs=FS)
     print("saved", out, x.shape, "sessions", len(sess), "minutes", round(x.shape[0] / FS / 60, 1))
@@ -104,9 +104,10 @@ def build_mphrc(n_jobs=12):
 
 
 # ----------------------------------------------------------------------------- WESAD (chest RespiBAN, 700 Hz)
-def build_wesad():
+def build_wesad(legacy_order=False, out=None):
+    from triad.data.wesad import questionnaire_order, synchronized_spans
+
     root = raw_path("TRIAD_WESAD_DIR", "WESAD")
-    names = {1: ["Base"], 2: ["TSST"], 3: ["Fun"], 4: ["Medi1", "Medi2"]}
     sig, sess, subj = [], [], []
     for s in sorted([d for d in os.listdir(root) if d.startswith("S") and os.path.isdir(os.path.join(root, d))], key=lambda v: int(v[1:])):
         with open(os.path.join(root, s, f"{s}.pkl"), "rb") as f:
@@ -114,19 +115,17 @@ def build_wesad():
         ch = d["signal"]["chest"]
         lab = np.asarray(d["label"]).ravel()
         X = np.concatenate([np.asarray(ch[k], dtype=np.float64).reshape(len(lab), -1) for k in ["ECG", "EDA", "EMG", "Resp", "Temp", "ACC"]], 1)
-        for code, nm in names.items():
-            idx = np.where(lab == code)[0]
-            if len(idx) == 0:
-                continue
-            cuts = np.where(np.diff(idx) > 700 * 30)[0]  # runs separated by more than 30 s
-            runs = np.split(idx, cuts + 1)
-            runs = [r for r in runs if len(r) > 700 * 60]
-            for r, n in zip(runs, nm):
-                seg = X[r[0]:r[-1] + 1]
-                x = np.stack([resample_poly(_clean(seg[:, c]), 16, 175) for c in range(seg.shape[1])], 1)
-                sig.append(x.astype(np.float32)); sess.append(f"{s}_{n}"); subj.append(s)
+        with open(os.path.join(root, s, f"{s}_quest.csv"), "rb") as stream:
+            order=questionnaire_order(stream)
+        if legacy_order:
+            med=iter(("Medi 1","Medi 2"))
+            order=[next(med) if name.startswith("Medi") else name for name in order]
+        for name,(start,end,_) in synchronized_spans(lab,order).items():
+            seg = X[start:end]
+            x = np.stack([resample_poly(_clean(seg[:, c]), 16, 175) for c in range(seg.shape[1])], 1)
+            sig.append(x.astype(np.float32)); sess.append(f"{s}_{name.replace(' ','')}"); subj.append(s)
         print(s, [(a, round(len(b) / FS / 60, 1)) for a, b in zip(sess[-5:], sig[-5:])], flush=True)
-    _save("wesad", sig, sess, subj, ["ECG", "EDA", "EMG", "RESP", "TEMP", "ACCx", "ACCy", "ACCz"])
+    _save("wesad", sig, sess, subj, ["ECG", "EDA", "EMG", "RESP", "TEMP", "ACCx", "ACCy", "ACCz"], out)
 
 
 # ----------------------------------------------------------------------------- SenseCobot (Shimmer ECG/GSR + E4)
@@ -185,4 +184,12 @@ def build_sensecobot():
 
 if __name__ == "__main__":
     which = sys.argv[1]
-    {"mphrc": build_mphrc, "wesad": build_wesad, "sensecobot": build_sensecobot}[which]()
+    if which=="wesad":
+        import argparse
+        parser=argparse.ArgumentParser(description="Build synchronized WESAD raw waveforms")
+        parser.add_argument("--legacy-order",action="store_true",help="Name meditations by occurrence for historical replay")
+        parser.add_argument("--out",help="Optional separate output archive")
+        args=parser.parse_args(sys.argv[2:])
+        build_wesad(legacy_order=args.legacy_order,out=args.out)
+    else:
+        {"mphrc": build_mphrc, "sensecobot": build_sensecobot}[which]()

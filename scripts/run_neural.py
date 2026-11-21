@@ -18,8 +18,23 @@ import numpy as np
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "results", "runs")
 PROC = os.path.join(ROOT, "data", "processed")
-RAW_FILE = {"mphrc": "mphrc_raw16.npz", "mphrc_all": "mphrc_raw16.npz", "wesad": "wesad_raw16.npz", "sensecobot": "sensecobot_raw16.npz"}
+RAW_FILE = {"mphrc": "mphrc_raw16.npz", "mphrc_all": "mphrc_raw16.npz", "wesad": "wesad_raw16.npz", "sensecobot": "sensecobot_raw16.npz",
+            "wdd": "wdd_raw.npz"}
+WIN_S = {"wdd": 30.0}  # the opinion and subtraction stages of this corpus last about 30 s
 _CACHE = {}
+
+
+def normalize_channels(x, start, length, subj_r):
+    """Standardize every participant and channel using that participant's unlabeled recordings."""
+    x = np.where(np.isfinite(x), x, np.nan)
+    for s in np.unique(subj_r):
+        rows = np.concatenate([np.arange(start[k], start[k] + length[k]) for k in np.where(subj_r == s)[0]])
+        mu = np.nanmean(x[rows], 0)
+        sd = np.nanstd(x[rows], 0)
+        sd = np.where(np.isfinite(sd) & (sd > 1e-8), sd, 1.0)
+        x[rows] = (x[rows] - np.where(np.isfinite(mu), mu, 0.0)) / sd
+    x = np.clip(np.nan_to_num(x, nan=0.0), -8, 8).astype(np.float32)
+    return x
 
 
 def load_all(ds, win_s=60.0, hop_s=30.0):
@@ -38,14 +53,7 @@ def load_all(ds, win_s=60.0, hop_s=30.0):
     if "normalized" in z.files:  # compact archive: already z-scored per participant and channel (label-free)
         x = x.astype(np.float32)
     else:
-        x = np.where(np.isfinite(x), x, np.nan)
-        for s in np.unique(subj_r):
-            rows = np.concatenate([np.arange(start[k], start[k] + length[k]) for k in np.where(subj_r == s)[0]])
-            mu = np.nanmean(x[rows], 0)
-            sd = np.nanstd(x[rows], 0)
-            sd = np.where(np.isfinite(sd) & (sd > 1e-8), sd, 1.0)
-            x[rows] = (x[rows] - np.where(np.isfinite(mu), mu, 0.0)) / sd
-        x = np.clip(np.nan_to_num(x, nan=0.0), -8, 8).astype(np.float32)
+        x = normalize_channels(x, start, length, subj_r)
     pos = {s: k for k, s in enumerate(sess_r)}
     L, hop = int(win_s * fs), int(hop_s * fs)
     W, ws = [], []
@@ -77,7 +85,7 @@ BATCH, LR = 256, 2e-3
 
 
 def make(method, arch, device, seed, epochs, K):
-    from triad.net import NetCrowd, NetPosterior, NetSupervised, NetTwoHead, TriadNet
+    from triad.net import NetCrowd, NetPosterior, NetSupervised, NetTwoHead, TriadMarginalNet, TriadNet
     kw = dict(arch=arch, K=K, epochs=epochs, device=device, seed=seed, batch=BATCH, lr=LR)
     if method == "cond":
         return NetSupervised("design", **kw)
@@ -97,6 +105,10 @@ def make(method, arch, device, seed, epochs, K):
         return TriadNet(refresh=4, **kw)
     if method == "triad_noanchor":
         return TriadNet(anchor=False, **kw)
+    if method == "itriad":
+        return TriadMarginalNet(**kw)
+    if method == "itriad_nomarg":
+        return TriadMarginalNet(marginal=False, **kw)
     if method == "triad2s":
         return NetPosterior("triad", **kw)
     if method == "triadcq2s":
@@ -127,7 +139,8 @@ def run_fold(args):
     ds, q, arch, method, seed, s, gpu, epochs, K, hop = args
     import torch
     torch.set_num_threads(2)
-    d, inp = load_all(ds, hop_s=hop)
+    win = WIN_S.get(ds, 60.0)
+    d, inp = load_all(ds, win_s=win, hop_s=hop * win / 60.0)
     te = d.subj == s
     tr = ~te
     Q = d.Q_for([q])

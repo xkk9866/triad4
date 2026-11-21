@@ -9,7 +9,7 @@ same latent state S, conditions and noise draws, so differences between levels a
              q = alpha_i + beta S + lam * beta * C + e,   C = design intent of the condition
     corr     report noise is correlated with physiological noise given the state:
              e = rho * u + sqrt(1 - rho^2) * N(0, 1),  u = a physiological nuisance (features projected on a direction
-             orthogonal to the teacher, residualised on S) that carries no state
+             orthogonal to the teacher, residualised to have equal sample means in the two states)
     xconf    the condition acts on physiology directly (movement / posture / task-specific response): the sessions
              of the failed stressor get a shift of omega SDs on a random fifth of the features, unrelated to S
     heldcorr as corr, and the held-out questionnaire shares the same physiological error component, so that the
@@ -59,9 +59,9 @@ def base_draws(d, eps_R, seed):
     S = (rng.random(len(p)) < p).astype(int)
     p1, p0 = PIS / PIS.sum(), (1 - PIS) / (1 - PIS).sum()
     k = np.where(S == 1, rng.choice(6, size=len(S), p=p1), rng.choice(6, size=len(S), p=p0))
-    # a physiological nuisance unrelated to the state: the projection of the (standardised) features on a random
-    # direction orthogonal to the teacher's weights, residualised on S and standardised.  Correlated report error
-    # e = rho * u + ... then makes q and x dependent given S (q not independent of x | S) without carrying state.
+    # Residualising this projection on the binary state equalises its two sample means.
+    # Higher moments can still vary by state. Mixing it into report error creates
+    # a direct dependence of the report on physiology within the state.
     Xs = (d.X - d.X.mean(0)) / (d.X.std(0) + 1e-9)
     wt = teacher.est_.coef_.ravel()
     wt = wt / np.linalg.norm(wt)
@@ -150,8 +150,12 @@ if __name__ == "__main__":
                     if key is not None and key in cache:
                         row = dict(cache[key], kind=kind)
                     else:
-                        sc, ex = loso(meth, dd, "q_syn", clf_family=a.family, seed=a.seed, n_jobs=a.n_jobs)
-                        full = make_method(meth, a.family, a.seed)
+                        # The archived sensitivity grid used the report-conditional likelihood
+                        # for its "triad" row. Explicit "triadem" and "triadem_guarded" select
+                        # the original first-sensor and CQ-referenced feature estimators.
+                        estimator = meth
+                        sc, ex = loso(estimator, dd, "q_syn", clf_family=a.family, seed=a.seed, n_jobs=a.n_jobs)
+                        full = make_method(estimator, a.family, a.seed)
                         full.fit(dd.X, dd.cond, dd.design, dd.Q, dd.R["q_syn"], dd.subj)
                         post = posterior_of(full)
                         row = dict(kind=kind, level=lev, eps_R=eR, method=meth, auc_S=_auc(S.astype(float), sc),
@@ -174,3 +178,4 @@ if __name__ == "__main__":
                     tau = kendalltau([r["auc_S"] for r in cell], [r["auc_V"] for r in cell]).correlation
                     print(f"   ranking fidelity (Kendall tau AUC_V vs AUC_S over {len(cell)} methods) = {tau:.2f}", flush=True)
     print("saved", a.out)
+    print("ALL DONE")
