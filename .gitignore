@@ -40,3 +40,10 @@ results/logs/
 *.txt
 !requirements*.txt
 *.bak
+
+# GATE: derived feature caches and run logs
+results/gate/cache/
+results/gate/logs/
+paper_gate/*.aux
+paper_gate/*.log
+paper_gate/main.txt

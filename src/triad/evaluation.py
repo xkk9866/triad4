@@ -19,10 +19,9 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, roc_auc_score
 from sklearn.preprocessing import StandardScaler
 
-from .baselines import (AgreementFilter, ConditionMeanReport, ConditionOnly, DawidSkene, NoiseRobustMLP, Raykar,
-                        ReportOnly, ReportRegression, TwoHead)
+from .baselines import (ConditionOnly, ConfidentLearning,
+                        NoiseRobustMLP, Raykar, ReportOnly, SimiFeat)
 from .model import TRIAD
-from .triad import Triad
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PROC = os.path.join(ROOT, "data", "processed")
@@ -31,6 +30,10 @@ DATASETS = {
     "mphrc": dict(file="mphrc_windows.csv", questionnaires=["q_stai", "q_nasa", "q_arousal"], primary="q_stai", day=1),
     # all sessions incl. day-2 industrial manual / cobot tasks (design = task, but reports rarely agree)
     "mphrc_all": dict(file="mphrc_windows.csv", questionnaires=["q_stai", "q_nasa", "q_arousal"], primary="q_stai", day=None),
+    # the same sessions with the day-2 industrial tasks carrying no design intent: their source states no stress intent
+    # (they compare manual with robot-assisted work and are repeated to induce fatigue)
+    "mphrc_all_ni": dict(file="mphrc_windows.csv", questionnaires=["q_stai", "q_nasa", "q_arousal"], primary="q_stai", day=None,
+                         no_intent=["manual-task", "cobot-task"]),
     "wesad": dict(file="wesad_windows.csv", questionnaires=["q_stai6", "q_panas_na", "q_arousal"], primary="q_stai6"),
     "sensecobot": dict(file="sensecobot_windows.csv", questionnaires=["q_nasaAB", "q_nasaA", "q_nasaB"], primary="q_nasaAB"),
     # wrist-worn E4, stress-induction protocol with one stress rating per stage (30-s windows)
@@ -41,9 +44,18 @@ DATASETS = {
     # knowledge work under email interruptions and time pressure (SWELL-KW); per-minute HR, RMSSD, SCL
     "swell": dict(file="swell_windows.csv", questionnaires=["q_stress", "q_effort", "q_arousal"], primary="q_stress",
                   max_nan=0.6),  # the released heart-rate stream is missing for about half of the minutes
+    # LOADX: cognitive, physical and dual tasks with NASA-TLX mental and physical demand after each (30-s windows)
+    "loadx": dict(file="loadx_windows.csv", questionnaires=["q_md", "q_pd"], primary="q_md", design_col="design_cog"),
+    "loadx_task": dict(file="loadx_windows.csv", questionnaires=["q_md", "q_pd"], primary="q_md", design_col="design_task"),
+    "loadx_ni": dict(file="loadx_windows.csv", questionnaires=["q_md", "q_pd"], primary="q_md", design_col="design_task",
+                     no_intent=["shoulder", "march", "squat"]),
+    # EPIStress: people with epilepsy, four cognitive tasks at a designed easy (0) and hard (1) level plus a relaxation
+    # video (0); NASA-TLX and an affective slider after each; released 60-s Empatica features
+    "epistress": dict(file="epistress_windows.csv", questionnaires=["q_tlx", "q_arousal", "q_mental"], primary="q_tlx"),
     "case": dict(file="case_windows.csv", questionnaires=["q_arousal", "q_valence"], primary="q_arousal"),
 }
-NON_FEATURE = {"dataset", "subject", "session", "condition", "design", "win_start", "day", "complexity", "segment"}
+NON_FEATURE = {"dataset", "subject", "session", "condition", "design", "win_start", "day", "complexity", "segment",
+               "design_cog", "design_task"}
 
 
 # --------------------------------------------------------------------------- classifiers
@@ -83,19 +95,6 @@ def make_clf(family: str, seed: int = 0):
     raise ValueError(family)
 
 
-def make_reg(family: str, seed: int = 0, alpha: float = 10.0):
-    """Regression counterpart of make_clf (deployment model of the graded latent-activation variant)."""
-    from sklearn.ensemble import HistGradientBoostingRegressor, RandomForestRegressor
-    from .graded import _ScaledRidge
-    if family in ("lr", "lr1"):
-        return _ScaledRidge(alpha=alpha)
-    if family == "rf":
-        return RandomForestRegressor(n_estimators=300, min_samples_leaf=2, random_state=seed, n_jobs=1)
-    if family == "hgb":
-        return HistGradientBoostingRegressor(max_depth=3, learning_rate=0.05, max_iter=200, random_state=seed)
-    raise ValueError(family)
-
-
 # --------------------------------------------------------------------------- data
 @dataclass
 class TaskData:
@@ -125,18 +124,27 @@ def _clean_features(df, feat_cols, max_nan=0.3):
     return X[keep]
 
 
-REST = {"mphrc": ["rest"], "mphrc_all": ["rest"], "wesad": ["base"], "sensecobot": ["baseline"], "wdd": ["baseline"],
-        "swell": ["neutral"], "cogload": ["rest", "baseline"], "case": ["blue"]}
+REST = {"mphrc": ["rest"], "mphrc_all": ["rest"], "mphrc_all_ni": ["rest"], "wesad": ["base"], "sensecobot": ["baseline"], "wdd": ["baseline"],
+        "swell": ["neutral"], "loadx": ["rest"], "loadx_task": ["rest"], "loadx_ni": ["rest"], "epistress": ["relaxation_video"], "cogload": ["rest", "baseline"], "case": ["blue"]}
 
 
 def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=False, *, csv_path=None, norm="all"):
     """norm="all": z-score each feature over all of the participant's windows (label-free, the default);
     norm="rest": subtract the mean of the participant's resting-baseline windows and divide by their standard
-    deviation over all windows (a physiological-baseline correction)."""
+    deviation over all windows (a physiological-baseline correction);
+    norm="calib": subtract the mean of the participant's resting-baseline windows only and impute missing values with
+    that resting value (0), so that no task window of a participant enters that participant's preprocessing; scale is
+    left to the classifiers' own standardisation, fitted on the training participants (deployment-style evaluation)."""
     cfg = DATASETS[name]
     df = pd.read_csv(os.path.join(PROC, cfg["file"]) if csv_path is None else csv_path)
     if cfg.get("day") is not None:
         df = df[df["day"] == cfg["day"]]
+    if cfg.get("design_col"):
+        df = df.copy()
+        df["design"] = df[cfg["design_col"]]
+    if cfg.get("no_intent"):
+        df = df.copy()
+        df.loc[df["condition"].isin(cfg["no_intent"]), "design"] = -1
     if name == "sensecobot":
         # design manipulation = task complexity: levels 1-2 low (0), 3 ambiguous (-1), 4-5 high (1); the video
         # baseline carries no self-report and is excluded from the task-level analysis (but used for normalisation)
@@ -157,13 +165,18 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
         rest_w = df["condition"].isin(REST.get(name, [])).to_numpy()
         for s in np.unique(subj_w):
             m = subj_w == s
+            if norm == "calib":
+                mr = m & rest_w
+                mu_r = np.nanmean(Xw[mr], 0) if mr.sum() else np.full(Xw.shape[1], np.nan)
+                Xw[m] = Xw[m] - np.where(np.isfinite(mu_r), mu_r, 0.0)
+                continue
             mu = np.nanmean(Xw[m], 0)
             sd = np.nanstd(Xw[m], 0) + 1e-6
             if norm == "rest" and (m & rest_w).sum() > 0:
                 mu_r = np.nanmean(Xw[m & rest_w], 0)
                 mu = np.where(np.isfinite(mu_r), mu_r, mu)
             Xw[m] = (Xw[m] - mu) / sd
-    med = np.nanmedian(Xw, 0)
+    med = np.zeros(Xw.shape[1]) if norm == "calib" else np.nanmedian(Xw, 0)
     Xw = np.where(np.isfinite(Xw), Xw, med)
     Xw = np.where(np.isfinite(Xw), Xw, 0.0)
     if name in ("sensecobot", "cogload", "case", "swell"):  # periods without a genuine report serve the normalisation only
@@ -204,33 +217,33 @@ def load_dataset(name, per_subject_norm=True, questionnaires=None, keep_windows=
 
 # --------------------------------------------------------------------------- methods
 def make_method(name: str, clf_family: str, seed: int = 0, tau: float = 1.0, **kw):
-    """kw are forwarded to TRIAD variants (e.g. pi_prior, lam_alpha, n_folds)."""
+    """The labelling conventions, the published baselines, and TRIAD ('itriad') with its ablations ('itriad+<flag>').
+    kw are forwarded to TRIAD (e.g. pi_prior, lam_alpha, n_folds)."""
     clf = make_clf(clf_family, seed) if clf_family else None
     if name == "cond":
         return ConditionOnly(clf)
     if name == "report":
         return ReportOnly(clf)
-    if name == "regress":
-        return ReportRegression()
-    if name == "twohead":
-        return TwoHead(clf)
-    if name == "filter":
-        return AgreementFilter(clf)
-    if name == "ds":
-        return DawidSkene(clf)
     if name == "raykar":
         return Raykar(clf)
-    if name == "condmean":
-        return ConditionMeanReport(clf)
+    if name == "cl":
+        return ConfidentLearning(clf)
+    # SimiFeat (2022) uses the family's classifier
+    if name == "simifeat":
+        return SimiFeat(clf)
+    # report-only under the original MultiPhysio-HRC label definitions (normalised regression; three classes)
+    if name in ("report_reg", "report_three"):
+        from .baselines import OriginalReport
+        return OriginalReport(clf, name.split("_")[1], clf_family, seed)
     if name.startswith("mlp_"):
         return NoiseRobustMLP(loss=name.split("_", 1)[1], seed=seed)
-    # ---- TRIAD of the revised paper (report-constrained posterior, instrument-marginalised calibrated detector)
+    # ---- TRIAD (report-constrained posterior, instrument-marginalised calibrated detector) and its ablations
     if name == "itriad" or name.startswith("itriad+"):
         from .itriad import FamilyPhysiology, InstrumentTriad, LinearPhysiology
         opts, em = dict(random_state=seed), {}
         C, nested = 0.1, True
         for f in name.split("+")[1:]:
-            if f == "nomarg":      # deploy the state head alone (the first-submission detector)
+            if f == "nomarg":      # deploy the state head alone
                 opts["marginal"] = False
             elif f == "eta1":      # within-condition term at unit weight
                 opts["calibrate"] = False
@@ -267,167 +280,6 @@ def make_method(name: str, clf_family: str, seed: int = 0, tau: float = 1.0, **k
         opts.update(em)
         opts.update(kw)
         return InstrumentTriad(**opts)
-    # ---- TRIAD (report-conditional likelihood, this revision) and its ablations
-    if name == "triad" or name.startswith("triad+"):
-        opts = dict(random_state=seed)
-        for f in name.split("+")[1:]:
-            if f == "cq":            # design and report only: no physiological evidence in the posterior
-                opts["use_x"] = False
-            elif f == "eta1":        # physiological evidence at full weight instead of the report-fitted weight
-                opts["learn_eta"], opts["eta0"] = False, 1.0
-            elif f == "nocf":        # in-sample instead of cross-fitted evidence
-                opts["cross_fit"] = False
-            elif f == "loco":        # evidence cross-fitted over conditions as well as over participants
-                opts["loco"] = True
-            elif f == "noc":         # no instrument: one shared prior instead of condition intercepts
-                opts["use_c"] = False
-            elif f == "noq":         # no report
-                opts["use_q"] = False
-            elif f == "noalpha":     # one baseline for everybody
-                opts["subject_baseline"] = False
-            elif f == "hard":        # MAP labels for the deployed detector
-                opts["deploy"] = "hard"
-            elif f == "samex":       # evidence from the deployment family instead of logistic regression
-                opts["x_model"] = None
-            elif f.startswith("a"):  # strength of the design-intent prior
-                opts["a"] = float(f[1:])
-            else:
-                raise ValueError(name)
-        opts.update(kw)
-        return Triad(clf, **opts)
-    # ---- the estimator of the first submission (EM with a rejection constraint), kept for comparison
-    if name == "triadem":
-        return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
-    if name == "triadem_guarded":
-        return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, anchor="cq_guarded", **kw)
-    if name == "triadre":  # participant baseline integrated out (random effects, exact E-step)
-        from .remodel import TRIADRE
-        return TRIADRE(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
-    if name == "triadem_cq":
-        return TRIAD(clf, tau=0.0, **kw)
-    if name == "triadem_noanchor":
-        return TRIAD(clf, tau=tau, anchor=False, random_state=seed, **kw)
-    if name == "triad_cq":
-        return TRIAD(clf, tau=0.0, **kw)
-    if name == "triadp" or name.startswith("triadp_"):
-        # report-validity projection (posterior regularisation, delta = 0) run to convergence
-        opts = dict(tau=tau, anchor="project", n_iter_x=50, random_state=seed)
-        for f in name.split("_")[1:]:
-            if f.startswith("x"):
-                opts["n_iter_x"] = int(f[1:])
-            elif f.startswith("t"):
-                opts["tau"] = float(f[1:])
-            elif f == "nocf":
-                opts["cross_fit"] = False
-            elif f == "min":
-                opts["anchor"] = "project_min"
-            elif f == "noproj":
-                opts["anchor"] = False
-            elif f == "samex":
-                opts["x_model"] = None
-            else:
-                raise ValueError(name)
-        opts.update(kw)
-        return TRIAD(clf, **opts)
-    if name == "triad_legacy":
-        return TRIAD(clf, tau=tau, cross_fit=True, random_state=seed, **kw)
-    if name == "triad_nocf":
-        return TRIAD(clf, tau=tau, cross_fit=False, random_state=seed, **kw)
-    if name == "triad_noalpha":
-        return TRIAD(clf, tau=tau, subject_baseline=False, random_state=seed, **kw)
-    if name == "triad_noc":
-        return TRIAD(clf, tau=tau, use_c=False, random_state=seed, **kw)
-    if name == "triad_noq":
-        return TRIAD(clf, tau=tau, use_q=False, random_state=seed, **kw)
-    if name == "triad_noprior":
-        return TRIAD(clf, tau=tau, pi_prior=0.0, random_state=seed, **{k: v for k, v in kw.items() if k != "pi_prior"})
-    if name == "triad_student":  # robustness: heavy-tailed (Student-t, nu=4) instead of Gaussian report likelihood
-        return TRIAD(clf, tau=tau, q_dist="t", nu=4.0, random_state=seed, **kw)
-    if name == "triad_eb":  # empirical-Bayes shrinkage of the participant baselines
-        return TRIAD(clf, tau=tau, lam_alpha="auto", random_state=seed, **kw)
-    if name.startswith("triad_t"):
-        return TRIAD(clf, tau=float(name[7:]), random_state=seed, **kw)
-    if name == "triad_noanchor":  # ablation: 16 physiological sweeps without report-anchored early stopping
-        return TRIAD(clf, tau=tau, anchor=False, random_state=seed, **kw)
-    if name.startswith("triad_b"):  # bounded physiological log-likelihood ratio, no early stopping
-        return TRIAD(clf, tau=tau, anchor=False, x_bound=float(name[7:]), random_state=seed, **kw)
-    if name.startswith("triad_ab"):  # bounded + anchored
-        return TRIAD(clf, tau=tau, anchor=True, x_bound=float(name[8:]), random_state=seed, **kw)
-    if name.startswith("triad_h_") or name == "triad_h" or name.startswith("triad_med"):
-        # empirical-Bayes efficacy prior (h: method of moments; med: robust median centre, optional strength med50)
-        if name.startswith("triad_med"):
-            head = name.split("_")[1]
-            prior = "median" if head == "med" else f"median:{head[3:]}"
-        else:
-            prior = "eb"
-        opts = dict(tau=tau, random_state=seed, pi_prior=prior)
-        for f in name.split("_")[2:]:
-            if f == "noanchor":
-                opts["anchor"] = False
-            elif f == "cq":
-                opts["tau"] = 0.0
-            elif f == "rcal":
-                opts["anchor"], opts["calibrate"] = False, "report"
-            elif f.startswith("x"):
-                opts["n_iter_x"], opts["anchor"] = int(f[1:]), False
-            else:
-                raise ValueError(name)
-        opts.update({k: v for k, v in kw.items() if k != "pi_prior"})
-        return TRIAD(clf, **opts)
-    if name == "triad_samex":  # nuisance model of the same family as the deployment classifier
-        return TRIAD(clf, tau=tau, x_model=None, random_state=seed, **kw)
-    if name == "triad_samexcal":
-        return TRIAD(clf, tau=tau, x_model=None, calibrate=True, random_state=seed, **kw)
-    if name == "triad_hard":  # deployment classifier trained on the MAP labelling instead of soft posteriors
-        return TRIAD(clf, tau=tau, deploy="hard", random_state=seed, **kw)
-    if name == "triad_cqcal":  # physiological link calibrated on the design+report posterior, no early stopping
-        return TRIAD(clf, tau=tau, anchor=False, calibrate="cq", random_state=seed, **kw)
-    if name == "triad_cqcal_anchor":
-        return TRIAD(clf, tau=tau, anchor=True, calibrate="cq", random_state=seed, **kw)
-    if name == "triad_rcal":  # report-calibrated physiological link, no early stopping
-        return TRIAD(clf, tau=tau, anchor=False, calibrate="report", random_state=seed, **kw)
-    if name == "triad_rcal_anchor":
-        return TRIAD(clf, tau=tau, anchor=True, calibrate="report", random_state=seed, **kw)
-    if name.startswith("triad_x"):  # fixed number of physiological sweeps, no anchoring (sensitivity analysis)
-        return TRIAD(clf, tau=tau, n_iter_x=int(name[7:]), anchor=False, random_state=seed, **kw)
-    if name.startswith("gtriad"):  # graded latent-activation variant
-        from .graded import GradedTRIAD
-        reg = make_reg(clf_family, seed, alpha=kw.pop("ridge_alpha", 10.0)) if clf_family else None
-        opts = dict(tau=tau, random_state=seed)
-        flags = name.split("_")[1:]
-        for f in flags:
-            if f == "cq":
-                opts["tau"] = 0.0
-            elif f == "noanchor":
-                opts["anchor"] = False
-            elif f == "diag":
-                opts["corr_q"] = False
-            elif f == "w":
-                opts["weight_x"] = True
-            elif f == "c":  # deploy a soft-label classifier of the same family on P(z > 0)
-                opts["deploy_clf"] = clf
-            elif f.startswith("v"):
-                opts["v0"] = float(f[1:])
-            elif f == "nocf":
-                opts["cross_fit"] = False
-            elif f == "noalpha":
-                opts["subject_baseline"] = False
-            elif f == "noc":
-                opts["use_c"] = False
-            elif f == "noq":
-                opts["use_q"] = False
-            elif f == "noprior":
-                opts["v_prior"] = 0.0
-            elif f.startswith("t"):
-                opts["tau"] = float(f[1:])
-            elif f.startswith("x"):
-                opts["n_iter_x"], opts["anchor"] = int(f[1:]), False
-            elif f.startswith("a"):
-                opts["v_prior"] = float(f[1:])
-            else:
-                raise ValueError(name)
-        opts.update(kw)
-        return GradedTRIAD(reg, **opts)
     raise ValueError(name)
 
 
@@ -450,20 +302,12 @@ def _fold(method_name, clf_family, seed, tau, data: TaskData, qnames_for_method,
         m.fit(data.X[tr], data.cond[tr], data.design[tr], Q[tr], data.R[q_target][tr], data.subj[tr])
         out = m.predict_logit(data.X[te])
     extra = {}
-    if isinstance(m, Triad):
-        extra = dict(pi=m.pi_, beta=[float(m.beta_)], sigma=[float(m.sigma_)], eps_C=m.eps_C_,
-                     eps_R=m.report_flip_rate(data.R[q_target][tr]), n_iter=m.n_iter_, n_x=m.n_x_used_, eta=float(m.eta_))
-    elif isinstance(m, TRIAD):
+    if isinstance(m, TRIAD):
         beta, sigma = getattr(m, "beta_", None), getattr(m, "sigma_", None)
         extra = dict(pi=m.pi_, beta=None if beta is None else np.asarray(beta).tolist(),
                      sigma=None if sigma is None else np.asarray(sigma).tolist(), eps_C=m.eps_C_,
                      eps_R=m.report_flip_rate(data.R[q_target][tr]), n_iter=m.n_iter_, n_x=m.n_x_used_,
                      eta=float(getattr(m, "eta_", np.nan)), nested=float(getattr(m, "nested_", np.nan)))
-        if hasattr(m, "v_"):
-            extra["v"] = {str(k): float(v) for k, v in m.v_.items()}
-            extra["x_cal"] = [float(v) for v in getattr(m, "x_cal_", (np.nan, np.nan, np.nan))]
-            if getattr(m, "Sigma_", None) is not None:
-                extra["Sigma"] = np.asarray(m.Sigma_).tolist()
     return s, out, win_out, extra
 
 

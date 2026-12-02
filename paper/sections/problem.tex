@@ -1,0 +1,31 @@
+\section{When Task Labels and Reports Disagree}
+\label{sec:problem}
+
+The industrial day of MultiPhysio-HRC compared manual and robot-assisted battery disassembly~\cite{bussolan2025multiphysio}. For our reuse analysis, we assigned a positive load label to both activities and asked what a wearable trained on that label learns about anxiety. Participants rated their anxiety after each session, so we can examine where the task coding and the reports diverge before choosing a training target (\autoref{fig:conditions}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_conditions.pdf}
+  \caption{Manual disassembly combines relatively high physical demand with below-usual reported anxiety in MultiPhysio-HRC. (a)~Each dot is one session's anxiety score (STAI) relative to the participant's mean. Curves show densities, boxes show quartiles and medians, and percentages give the share above each participant's median. (b)~Each point is a condition mean, sized by session count. Shaded rows and outlined points identify the two industrial tasks. The analysis displays conditions with at least 20 sessions, excluding the eight VR job-simulation sessions.}
+  \Description{Panel a is a raincloud plot of relative STAI scores for ten conditions, each row showing a density curve, a quartile box and the individual sessions, ordered from VR plank at the top to rest at the bottom; the manual and cobot industrial tasks are shaded rows. Shares above the median are 74 percent for VR plank, 86 N-back, 78 mental arithmetic, 70 Stroop hard, 52 Stroop easy, 54 Tower of Hanoi, 56 cobot task, 22 manual task, 28 meditation and 34 rest. Panel b plots mean physical demand against mean relative STAI: cognitive tasks lie at low physical demand with positive STAI, rest and meditation at low demand and negative STAI, the manual task alone in the shaded region of high demand and negative STAI, and the VR plank at the highest demand with high STAI.}
+  \label{fig:conditions}
+\end{figure}
+
+\paragraph{Notation and the Two Labels.}
+We write $(c_{ij},q_{ij},x_{ij})$ for one recording, where $i$ indexes the participant, $j$ the session, $c_{ij}$ the assigned condition, $q_{ij}$ the post-session questionnaire score and $x_{ij}$ the physiological features. The design label $d_{ij}$ follows the stated intent of the condition. Intended stressors and high-load tasks receive a positive label ($d_{ij}=1$), whereas intended calm or low load gives a negative label ($d_{ij}=0$). We leave the label unset when the protocol specifies neither intent. The MultiPhysio-HRC study reads each questionnaire relative to the participant: it regresses scores min--max normalised within each participant and forms low, medium and high classes at the participant's mean $\pm$ half a standard deviation~\cite{bussolan2025multiphysio}. We keep this person-relative reading and, to evaluate every corpus on one binary scale, form a personal report label $r_{ij}=\mathbb{1}[q_{ij}>\mathrm{med}_i(q)]$, where $\mathbb{1}$ is the indicator and $\mathrm{med}_i(q)$ is participant $i$'s median. We exclude median ties and missing reports. For label disagreement, the denominator comprises sessions with both a defined design label and an eligible report. \autoref{sec:res:original} trains report-only models on the original definitions. Thus an elevated report refers to a change relative to that participant's usual ratings.
+
+\paragraph{Where the Labels Disagree.}
+With our participant-median coding, disagreement ranges from 13\% in SenseCobot, which uses the National Aeronautics and Space Administration Task Load Index (NASA-TLX), to 45\% in the full MultiPhysio-HRC protocol (\autoref{fig:teaser}b). Individual activities help explain the difference (\autoref{fig:conditions}). Participants reported above-median anxiety in 74--86\% of N-back, mental-arithmetic and virtual reality (VR) plank sessions (the participant balances on a simulated plank wearing a headset), versus about half of Tower of Hanoi and easy Stroop sessions~\cite{bussolan2025multiphysio}. The proportion was 22\% during manual disassembly, 34\% at rest and 28\% during meditation. In WESAD, every participant reported above-median stress during the Trier Social Stress Test (TSST)~\cite{kirschbaum1993tsst}. So did 57\% during the nominally neutral baseline, when participants sat with the recording equipment and read magazines for about 20 minutes~\cite{schmidt2018wesad}.
+
+
+
+A group manipulation check can conceal this variation. After the Tower of Hanoi puzzle, anxiety was higher than after rest on average (paired $t(45)=2.48$, $p=0.017$), yet 20 of the 46 participants reported the same or less anxiety. The average shift helps interpret the condition; the individual reports identify the sessions for which the intended label deserves scrutiny.
+
+\paragraph{Where the Report Variance Lies.}
+Participant differences accounted for 50\%, 12\% and 67\% of primary-report variance on MultiPhysio-HRC day~1, WESAD and SenseCobot, respectively. Conditions accounted for another 12\%, 69\% and 12\%. The remaining session variation (38\%, 19\%, 21\%) is precisely what a task-wide label misses.
+
+\paragraph{Training on One Label, Testing on the Other.}
+With the classifier fixed, switching from task to report supervision reduced task-label AUC from 0.87 to 0.70 on MultiPhysio-HRC day~1 and from 0.86 to 0.78 on SenseCobot. Even against self-reports, task training ranked sessions better on SenseCobot (0.73 versus 0.61) and WESAD (0.82 versus 0.72).
+
+\paragraph{What the Disagreement Means.}
+A low AUC against a report can reflect uncertainty in the report itself. Under symmetric label flips, the less noisy source gives a tighter excess-risk bound, and a Bayes decision using both labels errs at most as often as the better source alone (Proposition~\ref{prop:proxy}, Appendix~\ref{app:proofs}). For a disputed trial, that observation motivates estimating how much support each label receives.

@@ -1,0 +1,17 @@
+\begin{tabular}{lcccccccccccc}
+\toprule
+Method & \multicolumn{12}{c}{Against the self-report} \\
+\cmidrule(lr){2-13}
+ & \multicolumn{3}{c}{SWELL-KW} & \multicolumn{3}{c}{Stress-and-Exercise} & \multicolumn{3}{c}{CASE} & \multicolumn{3}{c}{CogLoad} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13}
+ & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC \\
+\shortstack[l]{Labelled\\sessions} & \multicolumn{3}{c}{48} & \multicolumn{3}{c}{167} & \multicolumn{3}{c}{240} & \multicolumn{3}{c}{316} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & \underline{0.583} & 0.556 & 0.623 & \underline{0.737} & \underline{0.737} & \underline{0.778} & 0.792 & 0.791 & \underline{0.872} & 0.478 & 0.465 & 0.453 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.542 & 0.529 & 0.493 & 0.725 & 0.723 & 0.735 & \textbf{0.800} & \textbf{0.800} & 0.863 & \textbf{0.521} & \textbf{0.520} & \underline{0.486} \\
+Confident learning~\cite{northcutt2021confident} & \textbf{0.604} & \textbf{0.590} & \underline{0.628} & \textbf{0.743} & \textbf{0.742} & \textbf{0.780} & 0.779 & 0.779 & 0.867 & 0.472 & 0.459 & 0.439 \\
+SimiFeat~\cite{zhu2022detecting} & 0.542 & 0.499 & 0.625 & 0.731 & 0.730 & \underline{0.778} & 0.762 & 0.761 & 0.840 & 0.494 & 0.481 & 0.450 \\
+Raykar et al.~\cite{raykar2010learning} & \underline{0.583} & 0.564 & \textbf{0.630} & \underline{0.737} & 0.736 & \underline{0.778} & 0.792 & 0.791 & 0.870 & \underline{0.497} & \underline{0.497} & \textbf{0.487} \\
+\textbf{\triad} & \underline{0.583} & \underline{0.583} & 0.627 & 0.719 & 0.718 & \underline{0.778} & \underline{0.796} & \underline{0.796} & \textbf{0.874} & 0.438 & 0.433 & 0.462 \\
+\bottomrule
+\end{tabular}

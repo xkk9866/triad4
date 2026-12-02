@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+Method & \multicolumn{3}{c}{Against the design label} & \multicolumn{5}{c}{Against the self-report} & \multicolumn{2}{c}{Held-out questionnaires} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-9} \cmidrule(lr){10-11}
+ & BAcc & F1 & AUROC & BAcc & F1 & AUROC & TPR $\uparrow$ & FPR $\downarrow$ & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.737 & 0.762 & \textbf{0.918} & 0.514 & 0.434 & 0.456 & \underline{0.881} & 0.853 & 0.469 & 0.525 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.555 & 0.458 & 0.558 & \underline{0.551} & \underline{0.550} & \underline{0.566} & 0.523 & \textbf{0.422} & \underline{0.648} & \underline{0.649} \\
+Confident learning~\cite{northcutt2021confident} & \textbf{0.776} & \textbf{0.788} & \underline{0.916} & 0.512 & 0.444 & 0.462 & 0.852 & 0.828 & 0.458 & 0.520 \\
+SimiFeat~\cite{zhu2022detecting} & 0.706 & 0.745 & 0.909 & 0.523 & 0.429 & 0.470 & \textbf{0.922} & 0.875 & 0.475 & 0.514 \\
+Raykar et al.~\cite{raykar2010learning} & \underline{0.772} & \underline{0.785} & 0.913 & 0.508 & 0.438 & 0.472 & 0.852 & 0.836 & 0.475 & 0.531 \\
+\textbf{\triad} & 0.633 & 0.554 & 0.706 & \textbf{0.613} & \textbf{0.608} & \textbf{0.645}$^{\dagger}$ & 0.703 & \underline{0.478} & \textbf{0.695} & \textbf{0.740}$^{\dagger}$ \\
+\bottomrule
+\end{tabular}

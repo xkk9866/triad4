@@ -1,0 +1,139 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{xcolor}
+\usepackage{needspace}
+\usepackage{booktabs,graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{xr}
+\externaldocument[M-]{main}
+\externaldocument[S-]{supplement}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\newcommand{\triad}{{\upshape\textsc{Triad}}}
+\newcommand{\rc}[1]{\par\smallskip\noindent{\color{black!60}\itshape #1}\par\smallskip}
+\newcommand{\where}[1]{\par\noindent\textbf{Where in the manuscript:} #1\par}
+
+\title{Response to the Meta-Review and Reviews\\[2pt]\large CHI 2027 submission 9574: Two Ground Truths: Triangulating Design Conditions, Self-Reports, and Physiology in Wearable Stress Sensing}
+\author{}
+\date{}
+\begin{document}
+\maketitle
+\vspace{-2.2em}
+Thank you for the careful reading and the specific questions about what a wearable score measures. Your comments helped us bring the researcher's decision into focus: which labels deserve review, and what can the resulting score tell the person who sees it? The twelve responses follow the order of the meta-review. Each heading identifies the reviewer whose question it addresses. All section, figure and table numbers refer to the revised manuscript. We reproduce two short table extracts and one figure below so that the relevant evidence can be read alongside the response. Supplementary tables carry an S prefix.
+
+\Needspace{5\baselineskip}
+\paragraph{1. What do temporal architectures achieve on the three datasets? (R2)}
+R2 asked whether the findings also hold when a network learns directly from the time series. We address this with a one-dimensional residual network, a convolutional network with a bidirectional recurrent layer, and a convolutional Transformer, using raw 60-second windows and the same participant splits. The extract below holds the residual network fixed and changes its training labels. Area under the receiver operating characteristic curve (AUC) is evaluated against each study's primary self-report.
+
+\begin{center}
+\begin{minipage}{.95\linewidth}
+\textbf{Extract from Table~\ref{M-tab:temporal}. Primary self-report AUC, residual network.}\par\smallskip
+\centering
+\begin{tabular}{@{}lcc@{}}\toprule
+Dataset & Task supervision & \triad{} supervision \\ \midrule
+MultiPhysio-HRC day~1 & 0.554 & 0.570 \\
+WESAD & 0.748 & 0.709 \\
+SenseCobot & 0.725 & 0.743 \\ \bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+The full industrial protocol provides the clearest test of the label problem. Across the three networks, mean AUC against two reserved questionnaires ranged from 0.44 to 0.50 with task supervision and from 0.62 to 0.63 with \triad{}. The change in what the score tracks thus persists when the network learns its own features. The dataset-specific results also show why the target questionnaire matters. These comparisons describe the tested architectures under matched inputs and splits.
+\where{Sections~\ref{M-sec:rel:temporal}, \ref{M-sec:baselines} and \ref{M-sec:res:temporal}; Table~\ref{M-tab:temporal} and Supplementary Table~\ref{S-tab:temporal_heldout}.}
+
+\Needspace{5\baselineskip}
+\paragraph{2. What establishes non-inferiority, and how is multiplicity handled? (R2)}
+The margin is 0.03 AUC, about one tenth of the distance from chance to the task-trained detector's task-label AUC on MultiPhysio-HRC day~1. A comparison supports non-inferiority when the corrected lower bound for \triad{} minus condition-only training exceeds $-0.03$. A two-sided equivalence claim would additionally require the upper bound to lie below $+0.03$. We report unadjusted 90\% intervals and Bonferroni-adjusted 98.3\% intervals for the six estimable single-protocol comparisons. For the six-design pool (183 participants), adjustment across the two endpoints gives logistic-regression intervals of $[-0.005,+0.004]$ for task labels and $[-0.004,+0.013]$ for reports. Both lower bounds clear the margin. The paper labels the analysis exploratory because the margin and pools were chosen after inspecting the protocol estimates. Supplementary Table~\ref{S-tab:ni} gives the decisions at 0.02 and 0.05 as well.
+\where{Sections~\ref{M-sec:stats} and \ref{M-sec:res:main}; Supplementary Tables~\ref{S-tab:ni} and \ref{S-tab:ni_pooled}.}
+
+\Needspace{5\baselineskip}
+\paragraph{3. Which comparisons support the statistical statement? (R2)}
+The single-protocol comparison pairs \triad{} and condition-only logistic regression by participant. On MultiPhysio-HRC day~1, the adjusted intervals for the task, report and agreement-subset axes each included zero. Their lower bounds were $-0.015$, $-0.009$ and $-0.010$, respectively, so all three met the margin. On SenseCobot, all three adjusted intervals also included zero, but their lower bounds were $-0.026$, $-0.046$ and $-0.049$. Only the task axis met the margin. On WESAD, the differences in this bootstrap comparison were zero in every resample. For the full industrial protocol, Table~\ref{M-tab:failed} compares methods with access to the same tasks and reports. The lookup comparator first predicts the task, uses its high-report proportion, and adds a regression estimate of within-task variation. The extract below places each questionnaire beside its comparator. The final column gives the point-estimate difference.
+
+\begin{center}
+\begin{minipage}{.98\linewidth}
+\textbf{Extract from Table~\ref{M-tab:failed}. Industrial protocol, logistic regression.}\par\smallskip
+\centering
+\begin{tabular}{@{}lccc@{}}\toprule
+AUC endpoint & Lookup + residual & \triad{} & Difference \\ \midrule
+Anxiety self-report & 0.650 & 0.670 & $+0.020$ \\
+Reserved workload & 0.664 & 0.682 & $+0.018$ \\
+Reserved arousal & 0.698 & 0.720 & $+0.022$ \\
+Mean of reserved questionnaires & 0.681 & 0.701 & $+0.020$ \\ \bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\triad{} improves ranking against both reserved measures as well as the training construct. The corresponding threshold decision has a tradeoff: at 0.5, the true-positive rate is 0.669 versus 0.628 and the false-positive rate is 0.444 versus 0.431. A designer choosing when to show feedback needs both rates.
+\where{Section~\ref{M-sec:res:consistency}; Table~\ref{M-tab:failed} and Supplementary Table~\ref{S-tab:ni}.}
+
+\Needspace{5\baselineskip}
+\paragraph{4. How do violations affect fitting, detection and validation? (R1, R2)}
+R1 and R2 asked us to examine the consequences of the measurement assumptions. A direct task effect on the report can make a failed stressor appear effective. Holding the simulated state fixed while raising reports under the assigned stressor moved fitted efficacy from 0.45 to 0.61. Figure~\ref{M-fig:sensitivity}a shows how the physiology-only detector ranked the known state as this effect increased. A second violation lets physiology predict some of the report error. The fitted posterior can then give weight to a physiological feature because it agrees with that error. At a shared-error correlation of 0.75, detector AUC against the known state fell by 0.015 and 0.033 at report-noise levels of 0.20 and 0.35, respectively. The figure plots detector AUC. For fitting, the manuscript reports the shift in task efficacy and explains how shared error can affect the session posterior. A quantitative comparison of session-posterior AUC under these violations is not presented.
+
+Movement or posture can also change physiology directly. The training posterior and fitted efficacies depend on the measurement assumptions, while the deployment rule centres its physiological component within task. Panel~c examines direct task effects on physiology. Panel~d addresses a different problem: when the \emph{reserved} questionnaire shared physiological error, its ranking of detectors could reverse their ranking against the known state (Kendall's $\tau$ as low as $-0.73$).
+\where{Sections~\ref{M-sec:known} and \ref{M-sec:res:sensitivity}; Figure~\ref{M-fig:sensitivity}, Table~\ref{M-tab:assumptions} and Appendix~\ref{M-app:known}.}
+
+\Needspace{5\baselineskip}
+\paragraph{5. Which theoretical and empirical claims does the evidence support? (R1, R2)}
+\textit{Drift guarantee.} The abstract and Conclusion describe the empirical audit. The formal guarantee is in Proposition~\ref{M-prop:anchor}: when the initial fit predicts reports better than the best constant prediction, moving towards a physiological partition independent of reports increases expected disagreement. The allowed increase then bounds drift towards that partition.
+
+\textit{Independent evaluation.} Section~\ref{M-sec:protocol}, the detector results and the caption of Figure~\ref{M-fig:protocol} state the condition for interpreting a reserved questionnaire. It must be informative about the state, and its error must be independent of the held-out participant's physiology given that state. Bias shared by two questionnaires need not reach a detector that never sees the test participant's reports. Error shared with the sensor can change the ranking, as item~4 shows. The agreement subset selects sessions for which task and report already concur and can favour clearer cases. Its AUC is a secondary descriptive endpoint.
+
+\textit{Known state versus participant experience.} One simulation uses a state drawn from a fitted teacher. A second keeps real task signatures and injects a separate state signal into the features. Across both generators, \triad{} ranked first in all four failed-stressor cells, all eight injected-signal cells and 14 of 18 cells overall. The reference in both cases is a generated state. In the recordings, the reference is the participant's named questionnaire. On same-person, same-task repetitions, the deployed score agreed with 62.0\% of workload orderings, 46.1\% of anxiety orderings and 46.0\% of arousal orderings. These endpoints specify what the score tracked when the assigned task was held fixed.
+
+\textit{Recommendation.} We recommend the fitted posterior as a training target in secondary analyses with conditions of different efficacy and reports that address the intended construct. Item~7 describes the decisions available when those conditions are missing.
+\where{Sections~\ref{M-sec:theory}, \ref{M-sec:protocol}, \ref{M-sec:res:semi} and \ref{M-sec:disc:use}; Corollary~\ref{M-cor:heldout}, Table~\ref{M-tab:paired_workload} and Supplementary Table~\ref{S-tab:main_extra}.}
+
+\Needspace{5\baselineskip}
+\paragraph{6. What is new, and what follows for measurement practice? (R1, R2)}
+R1's question about novelty helped us state what the method adds to established results. Expectation--maximisation, learning from imperfect annotators, cross-fitting, identification from groups of different prevalence and AUC attenuation under label noise all have precedents. In our method the assigned activity supplies a task-specific prevalence, reports constrain updates to each recording's training target, and calibration against reports determines how much within-task physiology enters the deployed score. At study design, under the measurement assumptions, contrasts in efficacy help separate a weak manipulation from error in the report. In the industrial protocol, changes in coding and prior strength moved the manual task's fitted efficacy from 0.03 to 0.62, yet correlations between task rankings remained at least 0.95. Researchers can therefore prioritise manual disassembly for review even when its absolute probability depends on the model settings.
+
+When interpreting a detector, a noisy report can reduce agreement even for a score that orders the state well. WESAD's observed report AUC of 0.824 exceeded the fitted binary reference of 0.76. The paper treats this as a model check. A graded state, sampling variation or dependence between measurements could explain the discrepancy.
+\where{Sections~\ref{M-sec:novelty}, \ref{M-sec:model} and \ref{M-sec:res:byproducts}; Appendix~\ref{M-app:proofs}.}
+
+\Needspace{5\baselineskip}
+\paragraph{7. How would an HCI study use the audit? (R1, R3)}
+\textit{Reusing an existing study.} R3 asked what a study team gains while continuing to use its standardised questionnaires. Resting heart rate provides a physiological reference, a manipulation check estimates the average change across conditions, and a trait questionnaire can explain stable differences between participants. None by itself settles how to label a particular disassembly trial. Across the two-day protocol, the same task-trained scores ranked assigned load at 0.898 and anxiety reports at 0.500. Participants reported above-median anxiety in 22\% of manual sessions, 56\% of assisted sessions and 34\% at rest. A team can retain its standardised questionnaire, inspect the manual records first and document the coding it adopts. A personal baseline accounts for habitual differences in ratings; attributing those differences to a particular trait requires measuring it.
+
+\textit{Designing feedback.} With logistic regression, changing from task supervision to \triad{} moved the within-person partial correlation with physical demand from 0.44 to 0.06 after adjustment for anxiety. Association with reserved state measures rose from 0.09 to 0.35 after adjustment for physical demand. The reproduced figure makes the comparison visible for all six classifiers. Each arrow follows the same architecture as its training target changes.
+
+\begin{center}
+\begin{minipage}{\linewidth}
+\centering
+\includegraphics[width=.96\linewidth]{figures/fig_validity.pdf}\par\smallskip
+\raggedright\small
+\textbf{Reproduced from Figure~\ref{M-fig:validity}. What changes when supervision changes?}
+On the full industrial protocol, each arrow runs from task supervision to \triad{} for one classifier. The horizontal axis measures association with physical demand after adjusting for anxiety. The vertical axis averages associations with held-out arousal, mental demand and frustration after adjusting for physical demand. Both axes use within-participant partial Spearman correlations. All six arrows move towards the reserved reports and away from positive association with physical demand.
+\end{minipage}
+\end{center}
+Box~\ref{M-box:audit} asks the designer to name the measure and time scale that support the score. The repeated-trial result in item~5 supports a workload comparison after completed activities. An individual anxiety probability would need calibration, and an interruption would need evidence at its proposed trigger time.
+
+\textit{A single activity, sparse reports, or a graded state.} One feasible activity with repeated ratings can support a within-person comparison. Estimating differences in task efficacy requires an informative contrast; SenseCobot's five levels are one possible design. Without reports for an activity, its efficacy can remain close to the prior, as for cycling (0.52). Comparable rides with ratings would add the missing evidence. In field studies, a candidate instrument must shift state prevalence and satisfy the measurement assumptions. Intermittent reports support checks at the observed times. An ordered-state extension would require distinguishable condition mixtures and measurements that separate adjacent levels. Across three corpora held out from development, mean AUC against four reserved questionnaire views was 0.507, underscoring the need to check each new protocol.
+\where{Box~\ref{M-box:audit}; Sections~\ref{M-sec:rel:why}, \ref{M-sec:disc:use} and \ref{M-sec:disc:evidence}; Figure~\ref{M-fig:validity} and Proposition~\ref{M-prop:ident}.}
+
+\Needspace{5\baselineskip}
+\paragraph{8. What do the terms mean, and what supports the opening examples? (R3)}
+A \emph{design condition} is the activity assigned to a session; the Introduction cites Kirk on experimental design and Bussolan et al.\ for the industrial study. A \emph{personal baseline} is the level around which the participant usually reports. Habitual scale use and trait anxiety can both contribute. The text cites the work on appraisal, introspection and response style at the corresponding claims. The Tower of Hanoi example describes what participants reported: anxiety rose on average relative to rest ($t(45)=2.48$, $p=0.017$), yet 20 of 46 participants gave the same or a lower rating. The virtual reality plank is a simulated plank on which participants balance wearing a headset. WESAD's nominally neutral baseline was about 20 minutes of seated magazine reading with the sensors attached; 57\% reported above-median stress there.
+\where{Sections~\ref{M-sec:intro}, \ref{M-sec:rel:why} and \ref{M-sec:problem}.}
+
+\Needspace{5\baselineskip}
+\paragraph{9. Who collected the recordings, and who decided the reuse coding? (R3)}
+Bussolan et al.\ collected MultiPhysio-HRC, Schmidt et al.\ collected WESAD, and Borghi et al.\ collected SenseCobot. Table~\ref{M-tab:datasets} names the collecting group for every corpus. In the original industrial study, 55 participants attended day one and 42 returned. Our usable sample comprises 51 participants on day one and 52 distinct participants across both days (806 sessions). The original investigators compared manual and robot-assisted disassembly. Coding both as positive load was our decision in reusing the recordings.
+\where{Section~\ref{M-sec:datasets} and Table~\ref{M-tab:datasets}.}
+
+\Needspace{5\baselineskip}
+\paragraph{10. Are the labels in the motivation and validation diagrams legible? (R1, R2)}
+Both diagrams use typeset labels. Figure~\ref{M-fig:teaser}a shows how the task and the participant's report assign opposite labels to one recording. Figure~\ref{M-fig:protocol} illustrates the validation protocol with sensor traces and a reserved rating from the same session. Its caption states when that rating can preserve the ordering against the state. The text descriptions identify the inputs, rating and comparison independently of the illustrations.
+
+\Needspace{5\baselineskip}
+\paragraph{11. How has the exposition changed? (R3)}
+The Introduction develops the disassembly case before presenting the research questions and ends with the reporting checklist. We removed the introductory roadmap to later sections. Related Work motivates the measurement gap from prior studies, with our empirical results presented in the case and results sections. Each main section introduces its question before the subsections. The prose uses \emph{perceived stress}, expands \emph{Trier Social Stress Test} (TSST) on first use, and replaces colloquial judgements with the comparison or decision at issue. In the Discussion, each bold heading opens its own paragraph: inspect the ratings, test the coding or collect a missing contrast. These are decisions for particular designs. The following subsection separately explains how to name a session score and what evidence a mid-task prompt would require.
+\where{Sections~\ref{M-sec:intro}, \ref{M-sec:rel:why}, \ref{M-sec:problem}, \ref{M-sec:disc:use} and \ref{M-sec:disc:evidence}.}
+
+\Needspace{5\baselineskip}
+\paragraph{12. Trait covariates and cross-references (R3).}
+Section~\ref{M-sec:rel:why} cites both studies suggested by the reviewer, Niess et al.\ and Loerakker et al., to illustrate how trait reflection and self-compassion can inform interpretation of subjective responses. Named section, table and figure references, including those generated by \texttt{\textbackslash autoref}, direct readers to the relevant evidence.
+We appreciate the reviewers' attention to both the measurement assumptions and the practical use of the scores. The revised paper carries that connection through the industrial example, the matched comparisons and the reporting checklist.
+\end{document}

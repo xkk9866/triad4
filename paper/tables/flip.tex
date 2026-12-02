@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccccccccccc}
+\toprule
+Method & \multicolumn{2}{c}{MP-HRC} & \multicolumn{2}{c}{WESAD} & \multicolumn{2}{c}{SenseCobot} & \multicolumn{2}{c}{SWELL-KW} & \multicolumn{2}{c}{Stress-Ex.} & \multicolumn{2}{c}{CASE} & \multicolumn{2}{c}{CogLoad} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7} \cmidrule(lr){8-9} \cmidrule(lr){10-11} \cmidrule(lr){12-13} \cmidrule(lr){14-15}
+ & mean & worst & mean & worst & mean & worst & mean & worst & mean & worst & mean & worst & mean & worst \\
+Inversions tested & \multicolumn{2}{c}{9} & \multicolumn{2}{c}{4} & \multicolumn{2}{c}{4} & \multicolumn{2}{c}{2} & \multicolumn{2}{c}{8} & \multicolumn{2}{c}{8} & \multicolumn{2}{c}{12} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.809 & 0.729 & 0.984 & 0.956 & 0.761 & 0.716 & \underline{0.859} & \underline{0.857} & 0.887 & 0.828 & 0.873 & 0.782 & \textbf{0.554} & \textbf{0.519} \\
+Confident learning~\cite{northcutt2021confident} & \underline{0.835} & \underline{0.757} & 0.983 & \underline{0.957} & \underline{0.809} & \underline{0.784} & 0.841 & 0.838 & 0.891 & \underline{0.851} & 0.873 & 0.802 & \underline{0.549} & \underline{0.507} \\
+SimiFeat~\cite{zhu2022detecting} & 0.833 & 0.703 & 0.977 & 0.956 & 0.749 & 0.635 & 0.713 & 0.668 & 0.888 & 0.845 & 0.840 & 0.732 & \textbf{0.554} & 0.503 \\
+Raykar et al.~\cite{raykar2010learning} & 0.824 & 0.756 & \underline{0.986} & 0.956 & 0.796 & 0.752 & 0.853 & 0.850 & \underline{0.898} & 0.836 & \textbf{0.908} & \textbf{0.904} & 0.511 & 0.496 \\
+\textbf{\triad} & \textbf{0.858}$^{\dagger}$ & \textbf{0.823}$^{\dagger}$ & \textbf{1.000}$^{\dagger}$ & \textbf{0.999}$^{\dagger}$ & \textbf{0.841} & \textbf{0.815} & \textbf{0.862} & \textbf{0.859} & \textbf{0.913}$^{\dagger}$ & \textbf{0.878}$^{\dagger}$ & \underline{0.901} & \underline{0.863} & 0.522 & 0.482 \\
+\bottomrule
+\end{tabular}

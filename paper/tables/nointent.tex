@@ -1,0 +1,15 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+ & \multicolumn{6}{c}{Logistic regression} & \multicolumn{2}{c}{Gradient boosting} & \multicolumn{2}{c}{Random forest} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Method & \aucC & \aucR & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} & state & phys. & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} \\
+Labelled sessions & 441 & 704 & 721 & 408 & -- & -- & 721 & 408 & 721 & 408 \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.830 & 0.526 & 0.586 & 0.631 & 0.164 & 0.358 & 0.583 & 0.608 & 0.505 & 0.540 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.655 & 0.549 & 0.616 & 0.638 & 0.229 & \textbf{$-$0.048} & \underline{0.648} & 0.649 & 0.649 & 0.646 \\
+Confident learning~\cite{northcutt2021confident} & \textbf{0.853} & 0.536 & 0.612 & 0.641 & 0.194 & 0.322 & 0.553 & 0.596 & 0.492 & 0.516 \\
+SimiFeat~\cite{zhu2022detecting} & \underline{0.841} & 0.517 & 0.579 & 0.594 & 0.126 & 0.373 & 0.519 & 0.535 & 0.479 & 0.497 \\
+Raykar et al.~\cite{raykar2010learning} & 0.792 & \underline{0.574} & \underline{0.644} & \underline{0.694} & \underline{0.285} & 0.104 & 0.646 & \underline{0.652} & \underline{0.674} & \underline{0.658} \\
+\textbf{\triad} & 0.780 & \textbf{0.639} & \textbf{0.704}$^{\dagger}$ & \textbf{0.719} & \textbf{0.386} & \underline{$-$0.103} & \textbf{0.710} & \textbf{0.730} & \textbf{0.688} & \textbf{0.706} \\
+\bottomrule
+\end{tabular}

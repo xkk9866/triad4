@@ -1,0 +1,25 @@
+\begin{tabular}{lccccccccc}
+\toprule
+\multicolumn{10}{l}{\textbf{Self-report}} \\
+Variant & \multicolumn{3}{c}{\mphrc day~1} & \multicolumn{3}{c}{\sensecobot} & \multicolumn{3}{c}{\mphrc days~1--2} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}
+ & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC \\
+Labelled sessions & \multicolumn{3}{c}{348} & \multicolumn{3}{c}{60} & \multicolumn{3}{c}{704} \\
+\midrule
+\triad & 0.577 & 0.550 & 0.629 & 0.682 & 0.681 & 0.712 & 0.612 & 0.610 & 0.670 \\
+\midrule
+$-$ intent tree (one multinomial head) & 0.586 & 0.561 & 0.638 & 0.727 & 0.729 & 0.734 & 0.615 & 0.613 & 0.637 \\
+$-$ instrument marginalisation & 0.583 & 0.562 & 0.629 & 0.731 & 0.731 & 0.715 & 0.586 & 0.586 & 0.605 \\
+$-$ within-condition head ($\eta=0$) & 0.578 & 0.548 & 0.626 & 0.682 & 0.681 & 0.724 & 0.612 & 0.610 & 0.642 \\
+Full \triad{} minus $\eta=0$ & \multicolumn{8}{c}{} & $+0.028$ \\
+$-$ report calibration ($\eta=1$) & 0.574 & 0.556 & 0.630 & 0.712 & 0.713 & 0.719 & 0.596 & 0.595 & 0.617 \\
+$-$ physiology in the posterior ($\tau=0$) & 0.575 & 0.546 & 0.634 & 0.682 & 0.681 & 0.724 & 0.603 & 0.598 & 0.635 \\
+$-$ report-validity constraint & 0.578 & 0.548 & 0.635 & 0.678 & 0.679 & 0.719 & 0.599 & 0.593 & 0.624 \\
+$-$ cross-fitting & 0.577 & 0.550 & 0.634 & 0.682 & 0.681 & 0.709 & 0.608 & 0.608 & 0.644 \\
+$-$ condition view & 0.578 & 0.576 & 0.588 & 0.636 & 0.633 & 0.623 & 0.497 & 0.489 & 0.498 \\
+$-$ report view & 0.578 & 0.544 & 0.622 & 0.678 & 0.679 & 0.735 & 0.501 & 0.473 & 0.433 \\
+$-$ person baselines & 0.578 & 0.548 & 0.631 & 0.727 & 0.729 & 0.754 & 0.574 & 0.564 & 0.619 \\
+$-$ design prior ($a=0$) & 0.589 & 0.589 & 0.621 & 0.682 & 0.681 & 0.701 & 0.575 & 0.524 & 0.637 \\
+Student-$t$ report model & 0.575 & 0.546 & 0.627 & 0.734 & 0.732 & 0.705 & 0.606 & 0.600 & 0.631 \\
+\bottomrule
+\end{tabular}

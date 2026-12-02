@@ -26,8 +26,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUT = os.path.join(ROOT, "results", "intent_flip")
 PRIMARY = {"mphrc": ("q_stai", ["q_nasa", "q_arousal"]), "mphrc_all": ("q_stai", ["q_nasa", "q_arousal"]), "wesad": ("q_stai6", ["q_panas_na", "q_arousal"]),
            "sensecobot": ("q_nasaAB", []), "wdd": ("q_stress", []), "cogload": ("q_tlx", []), "case": ("q_arousal", []), "swell": ("q_stress", ["q_effort", "q_arousal"])}
-METHODS = ["cond", "report", "twohead", "filter", "ds", "raykar", "condmean", "triadem", "itriad"]
-REF = "itriad"  # the TRIAD of the revised paper; "triadem" is the first-submission detector (ablation)
+METHODS = ["cond", "report", "cl", "simifeat", "raykar", "itriad"]
+REF = "itriad"  # TRIAD
 
 
 def run(ds, family, n_jobs):
@@ -85,7 +85,7 @@ def summarise(ds, d, S, B=1000, seed=0):
                     e[f"{name}_{kind}_triad_minus"] = dict(est=full[(REF, name, kind)] - full[(m, name, kind)],
                                                          ci=[float(np.percentile(diff, 2.5)), float(np.percentile(diff, 97.5))])
         res["methods"][m] = e
-    # per-flip detail for the two headline methods
+    # per-flip detail
     res["per_flip"] = {t: {m: dict(C0=_auc(d0, S[f"{t}|{m}"]), R=_auc(d.R[q], S[f"{t}|{m}"])) for m in METHODS} for t in tags}
     return res
 
@@ -107,7 +107,7 @@ if __name__ == "__main__":
         r = out[ds]["methods"]
         print(f"== {ds}: {out[ds]['n_flips']} flips | " + " | ".join(
             f"{m} C0 {r[m]['C0_clean']:.3f}->{r[m]['C0_mean']:.3f} (worst {r[m]['C0_worst']:.3f}) R {r[m]['R_mean']:.3f}" for m in METHODS), flush=True)
-        for m in ("cond", "raykar", "twohead"):
+        for m in ("cond", "raykar"):
             e = r[m]
             print(f"   TRIAD - {m}: C0 mean {e['C0_mean_triad_minus']['est']:+.3f} {[round(x, 3) for x in e['C0_mean_triad_minus']['ci']]} "
                   f"worst {e['C0_worst_triad_minus']['est']:+.3f} {[round(x, 3) for x in e['C0_worst_triad_minus']['ci']]} "

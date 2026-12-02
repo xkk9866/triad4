@@ -1,0 +1,29 @@
+\begin{tabular}{@{}c@{}}
+\begin{tabular}{lcccccc}
+\toprule
+Method & \multicolumn{2}{c}{Logistic regression} & \multicolumn{2}{c}{Gradient-boosted trees} & \multicolumn{2}{c}{Random forest} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & \shortstack{+0.09\\[0.4pt]{ [0.01, 0.17]}} & \shortstack{+0.44\\[0.4pt]{ [0.36, 0.51]}} & \shortstack{$-$0.04\\[0.4pt]{ [-0.10, 0.02]}} & \shortstack{+0.52\\[0.4pt]{ [0.44, 0.59]}} & \shortstack{$-$0.12\\[0.4pt]{ [-0.18, -0.06]}} & \shortstack{+0.52\\[0.4pt]{ [0.45, 0.58]}} \\
+Report-only~\cite{bussolan2025multiphysio} & \shortstack{\underline{+0.23}\\[0.4pt]{ [0.15, 0.30]}} & \shortstack{\textbf{$-$0.05}\\[0.4pt]{ [-0.15, 0.07]}} & \shortstack{\underline{+0.24}\\[0.4pt]{ [0.16, 0.31]}} & \shortstack{\underline{$-$0.12}\\[0.4pt]{ [-0.20, -0.04]}} & \shortstack{\underline{+0.26}\\[0.4pt]{ [0.19, 0.32]}} & \shortstack{$-$0.28\\[0.4pt]{ [-0.36, -0.20]}} \\
+Confident learning~\cite{northcutt2021confident} & \shortstack{+0.10\\[0.4pt]{ [0.02, 0.18]}} & \shortstack{+0.43\\[0.4pt]{ [0.35, 0.51]}} & \shortstack{$-$0.04\\[0.4pt]{ [-0.11, 0.01]}} & \shortstack{+0.52\\[0.4pt]{ [0.43, 0.59]}} & \shortstack{$-$0.12\\[0.4pt]{ [-0.18, -0.06]}} & \shortstack{+0.52\\[0.4pt]{ [0.44, 0.58]}} \\
+SimiFeat~\cite{zhu2022detecting} & \shortstack{+0.07\\[0.4pt]{ [-0.01, 0.16]}} & \shortstack{+0.41\\[0.4pt]{ [0.32, 0.49]}} & \shortstack{$-$0.03\\[0.4pt]{ [-0.09, 0.02]}} & \shortstack{+0.51\\[0.4pt]{ [0.42, 0.57]}} & \shortstack{$-$0.12\\[0.4pt]{ [-0.18, -0.07]}} & \shortstack{+0.52\\[0.4pt]{ [0.45, 0.57]}} \\
+Raykar et al.~\cite{raykar2010learning} & \shortstack{+0.09\\[0.4pt]{ [0.01, 0.16]}} & \shortstack{+0.44\\[0.4pt]{ [0.36, 0.51]}} & \shortstack{$-$0.03\\[0.4pt]{ [-0.10, 0.03]}} & \shortstack{+0.50\\[0.4pt]{ [0.41, 0.57]}} & \shortstack{+0.25\\[0.4pt]{ [0.19, 0.31]}} & \shortstack{\underline{$-$0.15}\\[0.4pt]{ [-0.23, -0.07]}} \\
+\textbf{\triad} & \shortstack{\textbf{+0.35}$^{\dagger}$\\[0.4pt]{ [0.27, 0.43]}} & \shortstack{\underline{+0.06}\\[0.4pt]{ [-0.02, 0.15]}} & \shortstack{\textbf{+0.39}$^{\dagger}$\\[0.4pt]{ [0.33, 0.44]}} & \shortstack{\textbf{+0.00}\\[0.4pt]{ [-0.08, 0.09]}} & \shortstack{\textbf{+0.34}$^{\dagger}$\\[0.4pt]{ [0.28, 0.39]}} & \shortstack{\textbf{$-$0.02}\\[0.4pt]{ [-0.10, 0.06]}} \\
+\bottomrule
+\end{tabular}
+\\[4pt]
+\begin{tabular}{lcccccc}
+\toprule
+Method & \multicolumn{2}{c}{ResNet-1D} & \multicolumn{2}{c}{CNN-BiGRU} & \multicolumn{2}{c}{CNN-Transformer} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ & state $\uparrow$ & phys.\ $|\rho|\downarrow$ \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & \shortstack{$-$0.08\\[0.4pt]{ [-0.18, 0.01]}} & \shortstack{+0.47\\[0.4pt]{ [0.39, 0.54]}} & \shortstack{$-$0.12\\[0.4pt]{ [-0.21, -0.03]}} & \shortstack{+0.51\\[0.4pt]{ [0.42, 0.60]}} & \shortstack{$-$0.14\\[0.4pt]{ [-0.23, -0.05]}} & \shortstack{+0.51\\[0.4pt]{ [0.44, 0.58]}} \\
+Report-only~\cite{bussolan2025multiphysio} & \shortstack{\underline{+0.15}\\[0.4pt]{ [0.08, 0.21]}} & \shortstack{\underline{$-$0.19}\\[0.4pt]{ [-0.28, -0.10]}} & \shortstack{\underline{+0.19}\\[0.4pt]{ [0.13, 0.26]}} & \shortstack{\underline{$-$0.23}\\[0.4pt]{ [-0.33, -0.10]}} & \shortstack{\underline{+0.14}\\[0.4pt]{ [0.06, 0.21]}} & \shortstack{\underline{$-$0.21}\\[0.4pt]{ [-0.30, -0.11]}} \\
+Raykar et al.~\cite{raykar2010learning} & \shortstack{$-$0.06\\[0.4pt]{ [-0.16, 0.03]}} & \shortstack{+0.45\\[0.4pt]{ [0.38, 0.52]}} & \shortstack{$-$0.10\\[0.4pt]{ [-0.20, -0.00]}} & \shortstack{+0.50\\[0.4pt]{ [0.40, 0.57]}} & \shortstack{$-$0.13\\[0.4pt]{ [-0.22, -0.05]}} & \shortstack{+0.52\\[0.4pt]{ [0.44, 0.59]}} \\
+\textbf{\triad} & \shortstack{\textbf{+0.26}$^{\dagger}$\\[0.4pt]{ [0.17, 0.33]}} & \shortstack{\textbf{$-$0.08}\\[0.4pt]{ [-0.19, 0.05]}} & \shortstack{\textbf{+0.26}\\[0.4pt]{ [0.18, 0.33]}} & \shortstack{\textbf{$-$0.10}\\[0.4pt]{ [-0.21, 0.02]}} & \shortstack{\textbf{+0.25}$^{\dagger}$\\[0.4pt]{ [0.18, 0.32]}} & \shortstack{\textbf{$-$0.14}\\[0.4pt]{ [-0.24, -0.02]}} \\
+\bottomrule
+\end{tabular}
+\end{tabular}

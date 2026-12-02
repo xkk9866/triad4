@@ -1,0 +1,14 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+ & \multicolumn{2}{c}{Mental load (240+/80$-$), LR} & \multicolumn{4}{c}{Task vs.\ rest (300+/20$-$), LR} & \multicolumn{2}{c}{Task vs.\ rest, HGB} & \multicolumn{2}{c}{Task vs.\ rest, RF} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Method & \aucG & \aucR & \aucG & \aucR & state & phys. & \aucG & phys. & \aucG & phys. \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & \underline{0.661} & \underline{0.646} & 0.548 & 0.581 & 0.081 & 0.632 & 0.565 & 0.538 & 0.564 & 0.584 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.651 & 0.637 & \underline{0.651} & \underline{0.637} & \underline{0.254} & \textbf{0.219} & \underline{0.661} & \underline{0.172} & \underline{0.626} & \underline{0.271} \\
+Confident learning~\cite{northcutt2021confident} & 0.654 & 0.639 & 0.580 & 0.603 & 0.140 & 0.637 & 0.556 & 0.472 & 0.573 & 0.619 \\
+SimiFeat~\cite{zhu2022detecting} & 0.615 & 0.572 & 0.548 & 0.582 & 0.082 & 0.631 & 0.568 & 0.548 & 0.561 & 0.579 \\
+Raykar et al.~\cite{raykar2010learning} & 0.657 & 0.645 & 0.636 & 0.633 & 0.248 & 0.474 & 0.611 & \textbf{0.119} & 0.616 & \textbf{0.232} \\
+\textbf{\triad} & \textbf{0.663} & \textbf{0.649} & \textbf{0.653} & \textbf{0.656} & \textbf{0.287} & \underline{0.371} & \textbf{0.677} & 0.212 & \textbf{0.647} & 0.368 \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,24 @@
+\begin{tabular}{lccccccccccccccc}
+\toprule
+Method & \multicolumn{6}{c}{Against the design label} & \multicolumn{9}{c}{Against the self-report} \\
+\cmidrule(lr){2-7} \cmidrule(lr){8-16}
+ & \multicolumn{3}{c}{\shortstack{\mphrc\\day~1}} & \multicolumn{3}{c}{\sensecobot} & \multicolumn{3}{c}{\shortstack{\mphrc\\day~1}} & \multicolumn{3}{c}{\wesad} & \multicolumn{3}{c}{\sensecobot} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16}
+ & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC \\
+\shortstack[l]{Labelled\\sessions} & \multicolumn{3}{c}{400} & \multicolumn{3}{c}{84} & \multicolumn{3}{c}{348} & \multicolumn{3}{c}{55} & \multicolumn{3}{c}{60} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.754 & 0.763 & 0.868 & 0.762 & 0.761 & \underline{0.858} & 0.572 & 0.535 & 0.610 & \textbf{0.759} & \textbf{0.735} & \underline{0.824} & 0.678 & 0.679 & \underline{0.733} \\
+Report-only~\cite{bussolan2025multiphysio} & 0.634 & 0.573 & 0.700 & 0.690 & 0.682 & 0.780 & 0.583 & \underline{0.583} & \underline{0.624} & 0.603 & 0.600 & 0.718 & 0.613 & 0.605 & 0.611 \\
+GCE~\cite{zhang2018generalized} & 0.654 & 0.574 & 0.702 & 0.687 & 0.683 & 0.764 & 0.573 & 0.573 & 0.593 & 0.587 & 0.587 & 0.691 & 0.647 & 0.646 & 0.680 \\
+SCE~\cite{wang2019symmetric} & 0.644 & 0.570 & 0.685 & 0.687 & 0.683 & 0.775 & \underline{0.585} & \textbf{0.585} & 0.591 & 0.592 & 0.592 & 0.700 & 0.593 & 0.586 & 0.642 \\
+\shortstack[l]{Forward\\correction~\cite{patrini2017making}} & 0.641 & 0.564 & 0.697 & 0.687 & 0.683 & 0.769 & 0.577 & 0.577 & 0.595 & 0.581 & 0.581 & 0.695 & 0.598 & 0.591 & 0.635 \\
+Co-teaching~\cite{han2018coteaching} & 0.697 & 0.604 & 0.769 & 0.782 & 0.780 & 0.846 & 0.561 & 0.560 & 0.588 & \underline{0.700} & \underline{0.686} & 0.776 & \underline{0.730} & \underline{0.732} & 0.715 \\
+ANL-CE~\cite{ye2023active} & 0.672 & 0.594 & 0.728 & 0.726 & 0.723 & 0.779 & 0.564 & 0.564 & 0.567 & 0.588 & 0.587 & 0.694 & 0.672 & 0.672 & 0.687 \\
+CE$_\epsilon$+MAE~\cite{wang2024epsilon} & 0.641 & 0.564 & 0.687 & 0.690 & 0.686 & 0.768 & 0.566 & 0.566 & 0.584 & 0.574 & 0.574 & 0.694 & 0.593 & 0.586 & 0.643 \\
+JAL-CE~\cite{wang2025joint} & 0.663 & 0.581 & 0.723 & 0.718 & 0.716 & 0.774 & 0.575 & 0.575 & 0.581 & 0.563 & 0.563 & 0.664 & 0.662 & 0.661 & 0.661 \\
+\shortstack[l]{Confident\\learning~\cite{northcutt2021confident}} & \textbf{0.801} & \textbf{0.811} & \textbf{0.884} & \textbf{0.798} & \textbf{0.794} & \textbf{0.861} & \textbf{0.595} & 0.561 & 0.620 & \textbf{0.759} & \textbf{0.735} & \underline{0.824} & \textbf{0.773} & \textbf{0.776} & \textbf{0.744} \\
+SimiFeat~\cite{zhu2022detecting} & 0.736 & 0.770 & \underline{0.880} & 0.774 & 0.768 & 0.793 & 0.573 & 0.515 & 0.596 & \textbf{0.759} & \textbf{0.735} & 0.816 & 0.702 & 0.703 & 0.673 \\
+Raykar et al.~\cite{raykar2010learning} & 0.759 & 0.768 & 0.867 & \underline{0.786} & \underline{0.786} & 0.845 & 0.575 & 0.539 & 0.610 & \textbf{0.759} & \textbf{0.735} & \textbf{0.826} & 0.678 & 0.679 & 0.722 \\
+\textbf{\triad} & \underline{0.774} & \underline{0.771} & 0.864 & 0.762 & 0.762 & 0.852 & 0.577 & 0.550 & \textbf{0.629} & \textbf{0.759} & \textbf{0.735} & \underline{0.824} & 0.682 & 0.681 & 0.712 \\
+\bottomrule
+\end{tabular}

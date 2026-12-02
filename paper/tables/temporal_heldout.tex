@@ -1,0 +1,32 @@
+\begin{tabular}{lcccccc}
+\toprule
+Method & \multicolumn{3}{c}{\mphrc day~1} & \multicolumn{3}{c}{\wesad} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+ & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} & Mean & PANAS neg.\ affect & \shortstack{SAM\\arousal} & Mean \\
+Labelled sessions & 372 & 222 & -- & 48 & 40 & -- \\
+\midrule
+\multicolumn{7}{l}{\emph{Logistic regression, features}} \\
+Cond. & \underline{0.676} & \underline{0.750} & \underline{0.713} & \textbf{0.868} & \underline{0.818} & \underline{0.843} \\
+Report & 0.673 & 0.675 & 0.674 & \underline{0.797} & 0.811 & 0.804 \\
+Raykar & \underline{0.676} & 0.749 & \underline{0.713} & \textbf{0.868} & \underline{0.818} & \underline{0.843} \\
+\triad & \textbf{0.702}$^{\dagger}$ & \textbf{0.780}$^{\dagger}$ & \textbf{0.741} & \textbf{0.868} & \textbf{0.821} & \textbf{0.844} \\
+\midrule
+\multicolumn{7}{l}{\emph{ResNet-1D, raw signals}} \\
+Cond. & 0.597 & \underline{0.640} & 0.619 & \textbf{0.823} & \underline{0.836} & \textbf{0.829} \\
+Report & 0.573 & 0.532 & 0.552 & 0.602 & 0.743 & 0.673 \\
+Raykar & \underline{0.600} & \underline{0.640} & \underline{0.620} & \textbf{0.823} & 0.835 & \textbf{0.829} \\
+\triad & \textbf{0.605} & \textbf{0.669}$^{\dagger}$ & \textbf{0.637} & \underline{0.788} & \textbf{0.854} & \underline{0.821} \\
+\midrule
+\multicolumn{7}{l}{\emph{CNN-BiGRU, raw signals}} \\
+Cond. & \textbf{0.608} & \underline{0.650} & \underline{0.629} & \underline{0.797} & \underline{0.798} & \underline{0.797} \\
+Report & 0.579 & 0.561 & 0.570 & 0.604 & 0.708 & 0.656 \\
+Raykar & \textbf{0.608} & 0.631 & 0.620 & 0.783 & 0.783 & 0.783 \\
+\triad & \underline{0.599} & \textbf{0.677}$^{\dagger}$ & \textbf{0.638} & \textbf{0.813} & \textbf{0.808} & \textbf{0.811} \\
+\midrule
+\multicolumn{7}{l}{\emph{CNN-Transformer, raw signals}} \\
+Cond. & \underline{0.608} & \underline{0.665} & \underline{0.636} & 0.808 & \underline{0.820} & \underline{0.814} \\
+Report & 0.583 & 0.593 & 0.588 & 0.629 & 0.753 & 0.691 \\
+Raykar & 0.605 & 0.655 & 0.630 & \textbf{0.823} & 0.805 & \underline{0.814} \\
+\triad & \textbf{0.619} & \textbf{0.684} & \textbf{0.651} & \underline{0.811} & \textbf{0.821} & \textbf{0.816} \\
+\bottomrule
+\end{tabular}

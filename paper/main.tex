@@ -1,0 +1,77 @@
+%% CHI 2027 submission 9574, single-column review format, anonymised
+\documentclass[manuscript,review,anonymous]{acmart}
+
+\input{macros}
+\newcounter{auditbox}
+\usepackage{float,placeins,needspace}
+\usepackage{amsmath}
+\usepackage{adjustbox}
+\setcopyright{none}
+\copyrightyear{2027}
+\acmYear{2027}
+\acmConference[CHI '27]{CHI Conference on Human Factors in Computing Systems}{2027}{}
+\acmBooktitle{CHI Conference on Human Factors in Computing Systems (CHI '27)}
+\acmDOI{}
+\acmISBN{}
+\settopmatter{printacmref=false}
+
+\begin{document}
+
+\title[Two Ground Truths]{Two Ground Truths: Triangulating Design Conditions, Self-Reports, and Physiology in Wearable Stress Sensing}
+
+\author{Anonymous Author(s)}
+\affiliation{%
+  \institution{Anonymous Institution}
+  \country{}
+}
+
+\begin{abstract}
+Wearable studies often treat either an assigned task or a participant's report as ground truth for stress. Which labels should researchers revisit when reusing recordings? \triad{} combines tasks, reports and physiology to identify labels worth reviewing. Across nine public datasets, we examined what wearable scores track. In our industrial reanalysis, we coded manual and robot-assisted battery disassembly as load. Across both days, the same task-trained scores ranked assigned load well (area under the receiver operating characteristic curve, 0.898) and reported anxiety at chance (0.500). \triad{} prioritised manual disassembly for review and reached 0.670 against anxiety, compared with 0.650 for task lookup with residual regression. When participants repeated the same task, its scores agreed with workload rankings in 62\% of eligible pairs and anxiety rankings in 46\%. These comparisons guide both label review and the interpretation of a completed activity.
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10003120.10003138.10003141</concept_id>
+<concept_desc>Human-centered computing~Ubiquitous and mobile computing systems and tools</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10003120.10003121.10003126</concept_id>
+<concept_desc>Human-centered computing~HCI theory, concepts and models</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+<concept>
+<concept_id>10010147.10010257</concept_id>
+<concept_desc>Computing methodologies~Machine learning</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+\ccsdesc[500]{Human-centered computing~Ubiquitous and mobile computing systems and tools}
+\ccsdesc[300]{Human-centered computing~HCI theory, concepts and models}
+\ccsdesc[300]{Computing methodologies~Machine learning}
+
+\keywords{stress detection, wearables, self-report, ground truth, label reliability, construct validity, manipulation check, latent variable models, human--robot collaboration}
+
+\maketitle
+
+\input{sections/intro}
+\input{sections/related}
+\input{sections/problem}
+\input{sections/method}
+\input{sections/experiments}
+\input{sections/results}
+\input{sections/discussion}
+\input{sections/conclusion}
+
+\section*{Use of Generative AI}
+The authors used ChatGPT solely for language copyediting—checking grammar, spelling, punctuation, and improving readability—on the manuscript text. The tool did not generate, restructure, or add any research content, arguments, citations, or figures. All suggested changes were reviewed and approved by the authors, who take full responsibility for the final content.
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\appendix
+\input{sections/appendix}
+
+\end{document}

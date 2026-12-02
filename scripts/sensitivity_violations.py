@@ -111,7 +111,7 @@ def make_cell(d, b, kind, level):
 
 
 def posterior_of(m):
-    for att in ("gamma_", "mu_"):
+    for att in ("gamma_", "mu_", "posterior_"):
         if hasattr(m, att):
             return np.asarray(getattr(m, att), float)
     return None
@@ -127,7 +127,7 @@ if __name__ == "__main__":
     ap.add_argument("--dataset", default="mphrc")
     ap.add_argument("--kinds", nargs="+", default=["demand", "corr", "xconf", "heldcorr"])
     ap.add_argument("--eps_R", nargs="+", type=float, default=[0.2, 0.35])
-    ap.add_argument("--methods", nargs="+", default=["cond", "report", "twohead", "ds", "raykar", "triad_cq", "triad"])
+    ap.add_argument("--methods", nargs="+", default=["cond", "report", "cl", "simifeat", "raykar", "itriad"])
     ap.add_argument("--family", default="lr")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--n_jobs", type=int, default=16)
@@ -150,9 +150,6 @@ if __name__ == "__main__":
                     if key is not None and key in cache:
                         row = dict(cache[key], kind=kind)
                     else:
-                        # The archived sensitivity grid used the report-conditional likelihood
-                        # for its "triad" row. Explicit "triadem" and "triadem_guarded" select
-                        # the original first-sensor and CQ-referenced feature estimators.
                         estimator = meth
                         sc, ex = loso(estimator, dd, "q_syn", clf_family=a.family, seed=a.seed, n_jobs=a.n_jobs)
                         full = make_method(estimator, a.family, a.seed)

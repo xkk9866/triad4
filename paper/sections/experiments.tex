@@ -1,0 +1,120 @@
+\section{Study Data and Evaluation}
+\label{sec:experiments}
+
+We evaluate each detector on the same recordings under three comparisons. Switching the evaluation label tests whether the detector recognises an assigned task or tracks the participant's report. Keeping the architecture fixed and changing the training labels tests how supervision affects that distinction. Finally, holding both task and participant fixed tests whether the score orders repeated sessions by anxiety, workload or arousal. A separate simulation supplies a known state against which to check the interpretation of the real-data results.
+
+\subsection{Datasets}
+\label{sec:datasets}
+We conducted a secondary analysis of de-identified public data (\autoref{tab:datasets}). The original teams collected the recordings under their institutions' ethics approvals. Each session links a manipulated condition, a post-session questionnaire and wearable physiology.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Datasets, collected by the groups named in the first column and re-analysed here. People and sessions refer to the usable cohort. Design intent: 1 designed stressor or high load, 0 designed calm or low load, $-1$ no stated intent. CASE: Continuously Annotated Signals of Emotion; TMCT: Trier Mental Challenge Test; ECG: electrocardiogram; EDA: electrodermal activity; GSR: galvanic skin response; EMG: electromyogram; BVP: blood volume pulse; HRV: heart-rate variability. Counts below each primary report give sessions above/below the participant median; ties and missing values are excluded.}
+\label{tab:datasets}
+\Description{Rows list the original collection teams, usable people and sessions, task conditions, primary questionnaire and physiological signals. The two MultiPhysio-HRC rows overlap. Day one contributes 51 usable participants. Pooling both days yields 52 distinct participants and 806 sessions.}
+
+
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.20cm}rr>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.3cm}@{}}
+\toprule
+Dataset (collected by) & People & Sessions & Conditions (design intent) & Primary report (+/$-$) & Signals \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Main analysis}} \\
+\mphrc, day 1 (Bussolan et al.~\cite{bussolan2025multiphysio}) & 51 & 400 & rest, meditation (0); Stroop easy/hard, N-back, mental arithmetic, Tower of Hanoi, VR plank, VR job simulation (1) & STAI-Y1 \newline 172/176 & ECG, EDA, respiration, EMG \\
+\mphrc, days 1--2 & 52 & 806 & above + manual and cobot-assisted industrial tasks (1) & STAI-Y1 \newline 344/360 & as above \\
+\wesad (Schmidt et al.~\cite{schmidt2018wesad}) & 15 & 75 & baseline, amusement, meditation$\times$2 (0); TSST (1) & STAI-6 \newline 29/26 & chest ECG, EDA, EMG, respiration, temperature, acceleration \\
+\sensecobot (Borghi et al.~\cite{borghi2024sensecobot}) & 21 & 105 & cobot programming at complexity 1--2 (0), 3 ($-1$), 4--5 (1) & NASA-TLX \newline 33/27 & ECG, GSR, wrist EDA, BVP, temperature, acceleration; facial expressions \\
+\midrule
+\multicolumn{6}{@{}l}{\emph{Further corpora (transfer and stress tests)}} \\
+SWELL-KW (Koldijk et al.~\cite{koldijk2014swell}) & 25 & 73 & neutral office work (0); e-mail interruptions, time pressure (1) & stress rating \newline 24/24 & heart rate, HRV, skin conductance \\
+\wdd (Hongn et al.~\cite{hongn2025wearable,hongn2025physionet}) & 36 & 270 & baseline, two rests (0); Stroop, TMCT, two opinion tasks, subtraction (1) & stress rating \newline 84/83 & wrist EDA, BVP, temperature, acceleration \\
+CASE (Sharma et al.~\cite{sharma2019case}) & 30 & 240 & relaxing, boring clips (0); amusing, scary clips (1) & arousal rating \newline 120/120 & ECG, BVP, GSR, respiration, temperature, facial EMG \\
+CogLoad (Gjoreski et al.~\cite{gjoreski2020datasets}) & 23 & 374 & six tasks at easy (0), medium ($-1$), hard (1) & NASA-TLX \newline 161/155 & wrist heart rate, GSR, temperature, acceleration \\
+LOADX (Tamantini et al.~\cite{tamantini2026loadx}) & 20 & 320 & rest, three physical exercises (0); three cognitive tasks alone and with each exercise (1); task-versus-rest coding: exercises (1) & NASA-TLX mental demand \newline 127/130 & heart rate, inter-beat interval, respiration rate, GSR, acceleration \\
+EPIStress (Moontaha et al.~\cite{moontaha2025epistress}) & 11 & 84 & relaxation video, four cognitive tasks at easy level (0); the same tasks at hard level (1) & NASA-TLX \newline 36/37 & wrist EDA, BVP, temperature \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{MultiPhysio-HRC} Bussolan et al.\ compared cognitive and virtual reality tasks on day~1 and manual and robot-assisted battery disassembly on day~2~\cite{bussolan2025multiphysio}. The original study recorded 55 participants on day~1, of whom 42 returned for day~2. Our usable sample comprises 51 participants on day~1 and 52 distinct participants across the two days (\autoref{tab:datasets}). Both days paired wearable recordings with the state form of the STAI (STAI-Y1), NASA-TLX and the Self-Assessment Manikin (SAM)~\cite{spielberger1983stai,bradley1994sam}. We use the 253 released descriptors per 60-second window.
+
+\paragraph{WESAD} Schmidt et al.\ recorded 15 participants during a baseline, the TSST~\cite{kirschbaum1993tsst}, an amusement condition and two meditations, with the STAI-6~\cite{marteau1992stai6}, the Positive and Negative Affect Schedule (PANAS)~\cite{watson1988panas} and SAM after each~\cite{schmidt2018wesad}. We compute 37 features from the chest-worn signals.
+
+\paragraph{SenseCobot.} Borghi et al.\ recorded 21 participants programming a collaborative robot in five tasks of increasing complexity, with NASA-TLX mental-effort and physical-demand items after each~\cite{borghi2024sensecobot}. We extract 65 features with NeuroKit2~\cite{makowski2021neurokit2}, including the corpus's facial-expression channels, which ``physiology'' includes for SenseCobot. Level~3 has no design intent.
+
+\paragraph{Further Corpora.} Six corpora with the same structure test transfer (\autoref{tab:datasets}). SWELL-KW, CogLoad and EPIStress were kept out of method development and analysed only with the frozen estimator.
+
+\subsection{Evaluation Labels and Held-Out Participants}
+\label{sec:protocol}
+The original industrial comparison concerned how the work was performed. The positive load label for both disassembly tasks is our coding decision for the reuse analysis (\autoref{fig:sessions}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_sessions.pdf}
+  \caption{Tasks and self-reports in the MultiPhysio-HRC protocol of Bussolan et al.~\cite{bussolan2025multiphysio}. The scenes illustrate the original study design. (a)~Day~1 contrasts calm conditions with designed stressors. (b)~Day~2 compares manual and assisted battery disassembly. In the illustrated step, the cobot steadies the cover while the participant loosens a fastener. In reusing the data, we coded both activities as load. (c)~Participants themselves rated anxiety, workload and affect after each session.}
+  \Description{The same blue-shirted character appears in six cartoons. On day one the character rests, works at a computer and balances on a plank wearing a headset. On day two the character disassembles a battery by hand and with a collaborative robot that steadies the cover while the participant loosens a fastener. Both days lead to a drawing of the character completing the post-session questionnaires.}
+  \label{fig:sessions}
+\end{figure}
+
+We use leave-one-subject-out (LOSO) testing. The held-out participant's labels and questionnaires never enter fitting. The offline benchmark uses all unlabelled windows for feature screening, imputation and participant-wise standardisation. Section~\ref{sec:res:practice} repeats preprocessing with resting windows. We report area under the receiver operating characteristic curve (AUROC, abbreviated AUC throughout the figures)~\cite{amin2025consumer}. At a threshold of 0.5 we also report balanced accuracy (BAcc) and macro-F1, the class average of the harmonic mean of precision and recall~\cite{schmidt2018wesad,chaptoukaev2023stressid,bussolan2025multiphysio}. We score predictions against two labels:
+\begin{itemize}
+\item the design intent $d$, the label those benchmarks evaluate against (sessions without intent excluded); we write \aucC for its AUROC;
+\item the participant-median split $r$ of the primary questionnaire; we write \aucR for its AUROC.
+\end{itemize}
+Each participant contributed 5--20 sessions. We pool the held-out sessions to estimate AUROC because a single fold can contain too few positive or negative examples for a useful ranking. Participant-relative labels and features account for stable differences between people. A participant-specific intercept would be unavailable for a person excluded from fitting. \triad{} uses the continuous questionnaire score in the report model (\autoref{eq:q}) and the binary split for evaluation.
+
+\paragraph{Held-Out Questionnaires and the Construct Map.}
+For an evaluation independent of the choice of training label, we reserve an additional questionnaire that no method uses during fitting (\autoref{fig:protocol}). Across pooled test sessions, held-out AUC is the probability that an above-median session scores higher than a below-median one, with half credit for tied scores. We exclude responses at the participant median. The primary questionnaire defines the target construct: state anxiety on MultiPhysio-HRC and WESAD, mental effort on SenseCobot. Workload, arousal and negative affect provide convergent views~\cite{cronbach1955construct,campbell1959convergent}. Physical demand supplies a discriminant test on full MultiPhysio-HRC and SenseCobot. The latter has no convergent held-out view. Interpreting a held-out ranking as a latent-state ranking requires an informative report whose error is independent of the test participant's physiology given that state (Corollary~\ref{cor:heldout}).
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_protocol.pdf}
+  \caption{Two views of one held-out session. Four seconds of ECG and respiration illustrate the detector input during S1037's easy Stroop task (MultiPhysio-HRC, day~1). The participant's post-task SAM arousal rating fell below their own median. An informative held-out questionnaire preserves the ranking of detectors against the latent state when its error is independent of the test participant's physiology given that state.}
+  \Description{A participant performing a computer task connects to two parallel paths. Wearable signals enter a detector trained on other participants and yield a score. The post-task arousal report, reserved for testing, falls below the participant's median. A bracket pairs the score and the reference label for validation.}
+  \label{fig:protocol}
+\end{figure}
+
+\subsection{Baselines}
+\label{sec:baselines}
+The cross-protocol benchmark uses published methods and established dataset labelling conventions. Within each classifier family, these methods receive the same features and participant split. The comparison therefore isolates the choice of supervision as far as the methods permit. We use the following names in the tables.
+\begin{description}
+\item[Condition-only (Cond.)] trains on $d$, the convention of~\cite{schmidt2018wesad,meegahapola2026mindset}.
+\item[Report-only (Report)] trains on $r$, the person-relative report label of~\cite{bussolan2025multiphysio}; \autoref{sec:res:original} also trains it on that study's normalised score and three classes.
+\item[Noise-robust losses] train a multilayer perceptron (MLP) on $r$ with generalised (GCE)~\cite{zhang2018generalized} or symmetric (SCE)~\cite{wang2019symmetric} cross-entropy, forward correction~\cite{patrini2017making}, co-teaching~\cite{han2018coteaching}, or three recent losses, each with its authors' setting for their closest benchmark: active negative loss with normalised cross-entropy (ANL-CE)~\cite{ye2023active}, cross-entropy with $\epsilon$-softmax plus mean absolute error (CE$_\epsilon$+MAE)~\cite{wang2024epsilon} and joint asymmetric loss (JAL-CE)~\cite{wang2025joint}.
+\item[Cleaning the design label.] Confident learning (CL)~\cite{northcutt2021confident} removes the sessions that the confident joint of out-of-fold probabilities flags and retrains on $d$; SimiFeat~\cite{zhu2022detecting} removes the sessions whose label disagrees with the vote of their nearest neighbours in feature space.
+\item[The two labels as annotators.] Raykar et al.~\cite{raykar2010learning} learn from crowds with the classifier as a prior inside the EM.
+\end{description}
+
+For the full industrial protocol, we also compare two task-based baselines (\autoref{tab:failed}). Task lookup (A) recognises the fine-grained task and assigns it the proportion of high self-reports for that task. Lookup plus residual regression (B) adds a regression estimate of the session's deviation from that task-level score. This comparison asks how much of the report ranking can be recovered by recognising the activity and then accounting for variation within it.
+
+\paragraph{Temporal Networks.}
+We train three temporal architectures on raw 60-second windows at 64~Hz: a one-dimensional residual network (ResNet)~\cite{he2016deep,wang2017timeseries}, a convolutional neural network (CNN) followed by a bidirectional gated recurrent unit (GRU)~\cite{cho2014gru}, and a convolutional Transformer~\cite{vaswani2017attention,behinaein2021transformer}. Each is a participant-wise bagged ensemble of three members (\autoref{app:impl}), trained with condition-only and report-only labels, with the crowd objective of Raykar et al., and with \triad, whose network carries the heads of \autoref{eq:detector} on a shared encoder.
+
+\subsection{\triad Configuration}
+\label{sec:config}
+We fixed the configuration across datasets: a design prior equivalent to $a=20$ sessions, one pseudo-observation for the participant offset, five cross-fitting folds, physiological weight $\tau=1$ and up to 16 sweeps with tolerance $\delta=0.005$. The detector heads share the baseline settings (inverse regularisation strength $C=0.1$ for logistic regression, 200 boosting rounds of depth~3, or 300 random-forest trees). We report deterministic fits for logistic regression and boosting and average seeds 0--2 for random forests, multilayer perceptrons and temporal networks. To test whether task rankings depend on this choice, we varied prior strength from 5 to 50 sessions and compared coding disassembly as load with leaving its stress intent unspecified. We distinguish these checks from the fixed choices of $\tau$ and $\delta$ and from $\hat\eta$, which is fitted to the training reports.
+
+\subsection{Statistical Analysis}
+\label{sec:stats}
+Uncertainty comes from a participant-level paired bootstrap with 2{,}000 resamples~\cite{efron1993bootstrap} (500 for the non-linear classifiers in the physical-demand comparison and for the ablations, 200 for \autoref{fig:pi}).
+
+\paragraph{Non-Inferiority and Pooling.}
+For the exploratory non-inferiority analysis, we chose a margin of $M=0.03$ AUC after inspecting the per-design estimates. Here $M$ is about one tenth of the gap between chance and condition-only training's \aucC on MultiPhysio-HRC. We report the 90\% intervals and ask whether the corrected lower bound for \triad{} minus condition-only training exceeds $-M$~\cite{schuirmann1987tost,lakens2017equivalence}. The Bonferroni correction covers six estimable comparisons. The three WESAD differences are zero in every resample. We also report margins of 0.02 and 0.05. We selected the pools at the same stage. The non-inferiority pool comprises six designs with informative task labels (183 participants, excluding WESAD at ceiling and CogLoad at chance). The held-out AUC pool comprises three designs with a convergent questionnaire (91 participants from MultiPhysio-HRC day~1, WESAD and SWELL-KW). A DerSimonian--Laird random-effects model gives partially pooled differences and a 95\% prediction interval for a new protocol~\cite{dersimonian1986meta,higgins2009reevaluation}.
+
+\paragraph{Superiority.}
+Where paired results are available, a dagger marks a value of \triad that is significantly above the best baseline included in that test (two-sided participant bootstrap, $p<0.05$).
+
+\subsection{Studies with a Known State and Stress Tests}
+\label{sec:known}
+We use four complementary checks to separate state recovery, robustness to measurement error, sensitivity to physical demand and recovery from an incorrect task label.
+
+\paragraph{Semi-Synthetic Data.}
+Both simulation designs retain the recorded physiology and participant structure of MultiPhysio-HRC day~1. One draws the state from a classifier fitted to the design and varies either random label errors or the efficacy of a designated stressor. The other preserves the tasks' physiological signatures and adds a separate state signal to a subset of features. This second design tests whether a method can recover a target distinguishable from the task that generated the recording. We evaluate against the generated state on held-out participants and average three replicates per cell. Appendix~\ref{app:known} gives the generators and parameter values.
+
+\paragraph{Sensitivity to Violated Assumptions.}
+We vary four departures from the model at four strengths in the failed-stressor simulation: an effect of task demand on reports (A1), error shared by reports and physiology (A2), task-related movement or other condition-specific physiology (A3), and shared error between physiology and the reserved questionnaire. In the last case, Kendall's rank correlation compares the ordering against the reserved questionnaire with the ordering against the known state.
+
+\paragraph{Orthogonally Manipulated Confounds.}
+LOADX crosses three cognitive tasks with three physical exercises in a full factorial with rest. Within each participant, a detector's \emph{cognitive sensitivity} is the share of session pairs at the same physical level in which the session with a cognitive task scores higher, and its \emph{physical sensitivity} the same share for exercise versus none at the same cognitive level; a detector of mental load should have a high cognitive and a physical sensitivity near 0.5.
+
+\paragraph{Design-Intent Inversion Test.}
+On seven corpora we invert the design intent of one condition at a time, retrain every method on the altered design and evaluate against the \emph{original} design, leaving physiology and questionnaires untouched.

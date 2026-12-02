@@ -1,7 +1,7 @@
-"""LOSO benchmark of the temporal neural detectors on raw signals, cached in the format of run_experiments.py.
+"""LOSO benchmark of the temporal neural detectors on raw signals.
 
-  python scripts/run_neural.py --datasets wesad --archs resnet --methods cond report twohead raykar ds triad_cq triad --gpus 0 1 2 --procs 6
-  python scripts/run_neural.py --datasets mphrc mphrc_all --archs resnet crnn tfm --methods cond triad --gpus 0 1 2 3 --procs 8
+  python scripts/run_neural.py --datasets wesad --archs resnet --methods cond report raykar ds itriad --gpus 0 1 2 --procs 6
+  python scripts/run_neural.py --datasets mphrc mphrc_all --archs resnet crnn tfm --methods cond report ds raykar itriad --gpus 0 1 2 3 --procs 8
 
 Each run is stored as results/runs/<dataset>/<q>/task/<arch>/<method>_s<seed>.{json,npz}.  Folds are distributed over
 worker processes; every worker is pinned to one GPU (--gpus -1 runs on the CPU).
@@ -85,34 +85,16 @@ BATCH, LR = 256, 2e-3
 
 
 def make(method, arch, device, seed, epochs, K):
-    from triad.net import NetCrowd, NetPosterior, NetSupervised, NetTwoHead, TriadMarginalNet, TriadNet
+    from triad.net import NetCrowd, NetSupervised, TriadMarginalNet
     kw = dict(arch=arch, K=K, epochs=epochs, device=device, seed=seed, batch=BATCH, lr=LR)
     if method == "cond":
         return NetSupervised("design", **kw)
     if method == "report":
         return NetSupervised("report", **kw)
-    if method == "filter":
-        return NetSupervised("filter", **kw)
-    if method == "twohead":
-        return NetTwoHead(**kw)
     if method == "raykar":
         return NetCrowd(**kw)
-    if method == "ds":
-        return NetPosterior("ds", **kw)
-    if method == "triad_cq":
-        return TriadNet(use_x=False, **kw)
-    if method == "triad":
-        return TriadNet(refresh=4, **kw)
-    if method == "triad_noanchor":
-        return TriadNet(anchor=False, **kw)
     if method == "itriad":
         return TriadMarginalNet(**kw)
-    if method == "itriad_nomarg":
-        return TriadMarginalNet(marginal=False, **kw)
-    if method == "triad2s":
-        return NetPosterior("triad", **kw)
-    if method == "triadcq2s":
-        return NetPosterior("triadcq", **kw)
     raise ValueError(method)
 
 
@@ -165,7 +147,7 @@ def run_fold(args):
             if device == "cpu":
                 raise
     extra = {}
-    src = m if hasattr(m, "pi_") else getattr(m, "triad_", None)
+    src = m if hasattr(m, "pi_") else None
     if src is not None and hasattr(src, "pi_"):
         extra = dict(pi={str(k): float(v) for k, v in src.pi_.items()}, eta=float(src.eta_), eps_C=float(src.eps_C_),
                      eps_R=float(src.report_flip_rate(d.R[q][tr])), beta=float(src.beta_), sigma=float(src.sigma_))
@@ -212,7 +194,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--datasets", nargs="+", default=["wesad", "sensecobot", "mphrc", "mphrc_all"])
     ap.add_argument("--archs", nargs="+", default=["resnet"])
-    ap.add_argument("--methods", nargs="+", default=["cond", "report", "twohead", "raykar", "ds", "triad_cq", "triad"])
+    ap.add_argument("--methods", nargs="+", default=["cond", "report", "raykar", "itriad"])
     ap.add_argument("--qs", default="primary")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--epochs", type=int, default=20)

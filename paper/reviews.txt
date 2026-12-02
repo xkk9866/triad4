@@ -1,0 +1,247 @@
+Review of 9574 Two Ground Truths: Triangulating Design Conditions, Self-Reports, and Physiology in Wearable Stress Sensing
+Reviewer 4 (AC)
+Expertise
+Knowledgeable
+The Meta-Review
+This paper received three reviews from knowledgeable reviewers, and after a quite lengthy and detailed discussion, all reviewers agree on a recommendation of Accept with Major Revisions. The paper addresses the fact that wearable stress datasets carry two ground truths, the designed condition and the participant’s self-report, which disagree in 13–45% of sessions across three public datasets. It proposes Triad, a latent-state model in which the condition acts as an instrument, reports have person-specific baselines, and physiology is a cross-fitted view under a report-validity constraint.
+
+The reviewers agree that the problem is important and that reframing both labels as noisy views of one latent state is a valuable contribution (R1, R2, R3). They appreciate that the disagreement is documented with data, that the evaluation avoids judging methods by their own training label through held-out questionnaires and a semi-synthetic study, and that the closest existing methods are compared on aligned inputs (R2). They also value the thorough statistical reporting, the ablations that confirm the failure mode the model predicts, the by-products such as per-condition manipulation efficacy, and the complete supplementary material (R2). The paper is well structured, with proofs and interval tables placed sensibly in the appendix (R2). However, the reviewers raised several concerns that need to be addressed in a revision.
+
+#Claims are stated more broadly than the evidence supports (R1, R2)
+The theoretical guarantees rest on strong conditional-independence assumptions that may be violated by demand characteristics, movement, posture, or task-specific physiological responses (R1). The paper concedes this in Section 7.4 but does not quantify how such violations affect the posterior and the detector (R1, R2). The Conclusion and abstract state that the constraint “provably admits the state and excludes sensor confounds” without the condition that Proposition 4.6(ii) states explicitly (R1, R2). The held-out-questionnaire protocol only ranks methods as the latent state would if that questionnaire is conditionally independent, which questionnaires from the same session may not be (R1). More generally, the evidence shows that Triad is non-inferior to strong baselines and robust when a stressor fails, not that it estimates the state more accurately in general (R1, R2).
+
+#Statistical framing and baselines (R2)
+The comparison is described as a non-inferiority test but carried out as a two-sided significance test. Failing to reject a difference is not evidence of equivalence, so a margin needs to be declared (R2). No temporal architecture is included among the baselines, so the results do not show what performance these datasets support (R2). The scope of the significance statement in Section 6.1 relative to Table 9 is also unclear (R2).
+
+#Contribution and motivation are not stated clearly enough (R1, R3)
+It is not clear which parts of the method are new and which adapt established latent-variable, learning-from-crowds, and noisy-label techniques (R1). From an HCI perspective, the paper does not explain why existing practices, such as physiological baselines, statistical comparisons across conditions, or trait questionnaires as covariates, fall short, or how HCI researchers can realistically use the model (R3). The applicability beyond laboratory protocols, when no instrument is available or the state is graded, also needs discussion (R1, R3).
+
+#Clarity and presentation (R1, R2, R3)
+Key terms such as “design condition” and “personal baseline” are not defined, several strong claims in the introduction lack references, and the attribution of the datasets in Section 5 is unclear (R3). The writing is at times colloquial and relies heavily on forward references (R3), and the text inside Figure 4 is garbled (R1, R2).
+
+We want to highlight that this is a carefully executed and thoughtful paper on a problem that matters for the affective sensing community, and the reviewers consider the required changes substantial but tractable. We look forward to reading the revised version.
+Required Changes
+Required Changes
+
+1. Temporal baselines: Either add at least one temporal deep-learning architecture as a baseline on the three datasets, or add a reasoned argument in the main text explaining why the session- and window-level features already carry the temporal information such models would use. Supporting evidence from published results on these datasets is welcome in either case (R2).
+
+2. Non-inferiority framing: Declare a non-inferiority margin and report whether the 90% intervals lie within it, equivalent to two one-sided tests, and state how multiple comparisons are handled for this claim. Alternatively, rephrase all non-inferiority claims as “no significant difference” (R2).
+
+3. Scope of the significance claim: In Section 6.1, name the specific comparisons and settings that the statement “no difference is significant” covers in Table 9 (R2).
+
+4. Sensitivity analysis: Using the existing semi-synthetic setup, add a sensitivity analysis of violated assumptions. At minimum, cover (a) the condition directly affecting the report, as with a demand characteristic, and (b) correlated noise between report and physiology. Report how each affects the posterior and the deployed detector (R1, R2).
+
+5. Claims stated at their actual strength:
+In the abstract and Conclusion, add the condition of Proposition 4.6(ii) wherever the constraint is said to admit the state and exclude confounds.
+In Section 5.2, Section 6.2, and the Figure 4 caption, state that the held-out ranking equals the ranking against the latent state only if the held-out questionnaire is conditionally independent.
+Explicitly distinguish evidence of robustness under failed manipulations from evidence of more accurate state estimation in general.
+Limit the recommendation in Section 7.3 to train on Triad’s posterior to the settings in which it was evaluated (R1, R2).
+
+6. Novelty statement: Add one consolidated passage, for example at the end of Section 2.4 or in the contributions list, separating what is methodologically new from what adapts existing latent-variable, learning-from-crowds, and noisy-label techniques. Include the practical implications of the identifiability and AUC-attenuation results relative to prior work (R1, R2).
+
+7. HCI motivation and applicability:
+In the introduction and discussion, explain why physiological baselines, statistical comparisons across conditions, and trait covariates do not suffice, and how HCI researchers would use Triad in practice.
+Discuss what happens when a study cannot include two or more conditions of differing efficacy, when no instrument is available (e.g., in-the-wild studies), and when the state is graded rather than binary (R1, R3).
+
+8. Definitions and references: Define “design condition”, “personal baseline”, “neutral conditions” (line 256), and “VR plank” (lines 62, 251). Add references for the claims in the introduction, including lines 72–74 (R3).
+
+9. Dataset attribution: In Section 5, make clear that the datasets were collected by other researchers, naming the original authors (R3).
+
+10. Figures: Correct the garbled text in Figure 4 and check Figure 1 for the same issue (R1, R2).
+
+11. Writing:
+Remove the forward references at the end of the introduction.
+Remove the references to the paper’s own results in Related Work (lines 176–180).
+Replace colloquial phrasing, e.g., lines 212, 237, and 1065.
+Introduce the TSST abbreviation at its first mention (line 62).
+Replace § with “Section”.
+Add introductory sentences before the first subsection of each section.
+Restructure Section 7.3 so that each bolded point has its own paragraph and its purpose is explained (R3).
+
+12. Optional suggestions
+Consider citing prior HCI work that uses trait questionnaires as covariates, such as the references provided by R3, when motivating the role of personal baselines (R3).
+Consider using \autoref for references to sections, tables, and figures (R3).
+Originality (Round 1)
+somewhat agree
+Correctness (Round 1)
+neither agree nor disagree
+Novelty (Round 1)
+somewhat agree
+Importance (Round 1)
+somewhat agree
+Clarity of Exposition (Round 1)
+neither agree nor disagree
+AC Recommendation (Round 1)
+𝐌𝐀𝐉𝐎𝐑 𝐑𝐄𝐕𝐈𝐒𝐈𝐎𝐍𝐒: The paper has a promising contribution, but the required changes are more substantial and need further review.
+
+
+
+===============
+
+
+Reviewer 1 (reviewer)
+Expertise
+Knowledgeable
+Review (Round 1)
+Originality:
+The paper addresses an important problem in wearable stress sensing and presents a thoughtful formulation of the disagreement between experimental conditions and self-reports. However, the distinction between Triad and existing latent-variable models, learning-from-crowds methods, and noisy-label learning approaches could be articulated more precisely.
+The paper compares against other models, but its novelty depends substantially on treating the experimental condition as an instrument, incorporating person-specific report baselines, and constraining physiological inference. The authors should clarify which contributions are genuinely new methodological results and which are adaptations of established techniques. In particular, the practical implications of the proposed identifiability and AUC attenuation results should be distinguished more clearly from prior work on latent-variable identification and classification under label noise.
+
+Correctness:
+Triad relies on strong conditional-independence assumptions: the experimental condition affects reports and physiology only through the latent state, while the report and physiological measurements are conditionally independent given that state. These assumptions may be violated by demand characteristics, movement, posture, and task-specific physiological responses unrelated to stress.
+The report-validity constraint is intended to prevent construct drift, but its guarantee depends on the report being informative about the state and independent of the confound. Consequently, the claim that the constraint admits the true state while excluding sensor confounds appears narrower than the broad framing suggests. The authors should more clearly delimit the conditions under which the theoretical guarantees hold and investigate how violations of these assumptions affect the inferred posterior and downstream detector.
+
+Novelty:
+The held-out-questionnaire evaluation is a promising attempt to avoid evaluating a model solely against the label on which it was trained. However, a questionnaire that was not used for training is not necessarily an independent measurement of the latent state. Multiple questionnaires collected in the same session may share response biases, overlapping constructs, or correlated measurement errors.
+If the conditional-independence assumption does not hold, the theoretical justification for using held-out questionnaires to recover the ranking against the latent state may not apply. Moreover, the agreement subset, where design labels and reports coincide, may disproportionately contain clearer or easier sessions. The paper acknowledges some of these limitations, but stronger sensitivity analyses or a more cautious interpretation of these metrics would improve the validity of its empirical conclusions.
+
+Importance:
+The semi-synthetic evaluation provides a setting with a known latent state, but that state is sampled using probabilities from a teacher classifier fitted to real physiological data and design labels. As a result, the validation tests recovery of a constructed state shaped by the teacher model, rather than independently establishing recovery of participants’ actual stress states.
+This does not invalidate the experiment, but it limits the strength of the resulting evidence. In addition, on real datasets, Triad is often statistically comparable to strong baselines rather than consistently superior. Its clearest advantage appears when a designed stressor fails. The paper should distinguish more explicitly between evidence that Triad preserves performance under unreliable experimental manipulations and evidence that it estimates the underlying psychological state more accurately in general.
+
+Clarity:
+The evaluation covers three public datasets with 15–52 participants, largely laboratory-like protocols, and post-task questionnaires. This is a reasonable starting point for methodological validation, but it leaves open whether the approach transfers to everyday stress sensing, where experimental conditions may be absent, and questionnaires may be collected intermittently.
+The binary latent-state formulation may also simplify stress as a construct that varies continuously and across dimensions. The paper would benefit from a more explicit discussion of how Triad can be applied when no known intervention acts as an instrument, and whether the method can accommodate graded or context-dependent states. The practical recommendation to use Triad’s posterior as the training target should be calibrated to the settings in which its assumptions and robustness have actually been demonstrated.
+Besides, there are some obvious mistakes in this paper; for instance, in Figure 4's AI diagram, there are significant errors in the text.
+Originality (Round 1)
+somewhat agree
+Correctness (Round 1)
+neither agree nor disagree
+Novelty (Round 1)
+neither agree nor disagree
+Importance (Round 1)
+somewhat agree
+Clarity of Exposition (Round 1)
+somewhat agree
+Recommendation (Round 1)
+I recommend Revise and Resubmit.
+Figure Descriptions
+The figure descriptions are adequate and follow the accessibility guidelines.
+
+
+===============
+
+Reviewer 2 (reviewer)
+Expertise
+Knowledgeable
+Review (Round 1)
+OVERVIEW
+
+This paper concerns a labeling problem in wearable stress sensing. Datasets in this area carry two kinds of ground truth: the designer's, given by the condition intended to elicit stress, and the user's, given by self-report. These two disagree frequently, so which one a model is trained on determines what the model learns. The paper does four things:
+
+- It quantifies the disagreement inside three public datasets.
+- It reframes both labels as noisy observations of one latent psychophysiological state. The finding that design-trained models beat report-trained ones is cited from prior work; the reframing is the paper's own.
+- It derives a latent-state model from that reframing, with identifiability and behaviour results proved in Appendix A.
+- It evaluates against eleven baselines across four settings plus a semi-synthetic study, reporting non-inferiority to the strongest single-label baseline and a per-condition estimate of how effective each condition is as a stressor.
+
+MERITS
+
+1. The gap is documented with data. One day-2 industrial task produced a mean state-anxiety score indistinguishable from rest (31.2 vs 31.1), and the paper contrasts conditions where 34% and 38% of sessions exceed the participant's median anxiety against 73-83% for others.
+
+2. The validation avoids the label a method was trained on. The two routes that carry this, the held-out questionnaire and the semi-synthetic study, each measure the state from inside the reporting or the fitted-data side rather than from outside it. The comparison where the method beats a report-only regression on the report axis is the one that contrasts it against a different use of the same label source.
+
+3. The closest existing methods are compared on aligned inputs. Dawid-Skene and Raykar are re-implemented behind a common interface taking the same features, design labels, and per-participant report representation, so the comparison isolates the modelling choice rather than the preprocessing.
+
+4. Ablations confirm a failure mode the model predicts. Removing the constraint costs about one point of AUC where the design is sound and about six where it fails, drifting toward the report-independent partition the propositions reject. Removing cross-fitting turns the physiology view self-confirming and negative on two settings. Settings where the constraint is slightly worse are reported, not omitted.
+
+5. Statistical reporting is thorough for the differences claimed: participant-level paired bootstrap, 2,000 resamples, three seeds, and 95% intervals on each of three label axes for all four settings (Appendix C). The rationale for comparing against a condition-only model is stated rather than assumed.
+
+6. The model's behaviour lines up with what the field already knows. It refuses the partition separating physical from sedentary tasks, and it stops agreeing with the protocol where the protocol stopped working, reporting the resulting cost on the condition axis.
+
+7. The supplementary archive contains the implementation of the method and of every baseline, the derived features, the individual runs behind each reported number, and the design alternatives the authors rejected.
+
+8. The structure is sound and the length is proportionate to the contribution, with a sensible division of labour: the text carries point estimates and conclusion sentences, Appendix A the proofs, Appendix C the interval tables behind the significance statements. The writing needs revision at the sentence level, and the text inside at least one figure panel is garbled.
+
+DEMERITS
+
+1. No temporal architecture appears among the baselines, though the datasets are physiological time series and the paper classifies itself under ML Methods & Foundations and as a Methodological Contribution. Two questions follow. What do temporal architectures achieve on these datasets, in published results or in the authors' own runs? And the non-inferiority result shows the method does not lose to the strongest single-label baseline among those compared, not that the reported performance is near what these data permit. If the paper offers no consideration of temporal deep learning methods anywhere, this bears on the importance of the contribution: the reported numbers would not tell a practitioner what these datasets support, and a methodological contribution classified under ML Methods & Foundations would be measured against an incomplete reference class. Addressing temporal methods in the main text, whether by comparison or by a reasoned argument that the features already carry the temporal information such models would use, is what would settle this.
+
+2. The comparison is called a non-inferiority test but is carried out as a two-sided significance test: the reported finding is that every 95% interval for the difference includes zero. Failing to reject a difference is not evidence of equivalence, since an interval containing zero may also contain differences too large to ignore. Establishing non-inferiority would require a declared margin and two one-sided tests, equivalently a check that the 90% interval lies wholly inside that margin. The intervals are already reported, so only the margin is missing. One consequence is worth noting: whether the absence of a multiple-comparison correction is conservative depends on which claim is being made. Narrower uncorrected intervals make it harder to find that every interval includes zero, but easier to fit an interval inside a margin, so the correction question reverses with the claim.
+
+3. The scope of one significance statement is left implicit. Section 6.1 states that no difference is significant under the participant-level bootstrap and cites Table 9, but Table 9 covers all four settings and three label axes, which is a wider range than the comparisons discussed around that statement. Naming the comparisons and settings the statement is meant to cover would remove the ambiguity.
+Originality (Round 1)
+agree
+Correctness (Round 1)
+somewhat agree
+Novelty (Round 1)
+agree
+Importance (Round 1)
+agree
+Clarity of Exposition (Round 1)
+somewhat agree
+Recommendation (Round 1)
+I can go with either Accept with Minor Revisions or Revise and Resubmit.
+Figure Descriptions
+The figure descriptions are adequate and follow the accessibility guidelines.
+
+
+================
+
+Reviewer 3 (reviewer)
+Expertise
+Knowledgeable
+Review (Round 1)
+General recommendation
+
+
+The paper addresses an important issue in stress sensing research: designed stress conditions and self-reports do not always reflect participants’ actual experiences, because individual baselines differ. However, the motivation and contribution need to be clearer. Several strong claims lack references, and key terms (e.g., “design condition,” “personal baseline”) are not clearly defined. Above all, the paper does not convincingly explain what problem the proposed instrument solves for HCI user studies. Researchers can already measure physiological baselines, compare subjective responses statistically, or use trait questionnaires as covariates. The authors should explain why these approaches fall short and how HCI researchers can realistically use their model. The writing also needs attention, including frequent forward references, colloquial phrasing, inconsistent abbreviations, and unclear attribution of the datasets used. I encourage the authors to sharpen the research problem and show more clearly how their instrument benefits HCI research practice.
+
+
+
+—----------------------------------------------------------
+
+Detailed review
+
+The paper (intro) starts with pretty strong claims. It is mentioned that the sensing literature, including both public datasets and every sensing paper, has a (1) design condition and a (2) self-report. While this may be true in practice, the authors should strengthen these claims by, for instance, introducing more concrete examples, preferably with references. Where did the authors use the term "design condition"? Is it an official term from a reference?
+
+Further, for statements such as "a Tower of Hanoi that a participant finds relaxing" on line 72, it would have been nice to have at least one example reference to support it.
+In line with this, it can sometimes be hard to follow exactly what the authors mean by certain statements, especially when they're not supported by references. For instance, the claims included on lines 72-74 ("...some questionnaires are answered … it without responding.”) are hard to follow for this reason. What do the authors exactly mean by "a personal baseline"; are they perhaps referring to participants' natural propensity towards certain responses? The same applies to some of the statements made after the personal baseline aspect: some participants may respond more easily to certain things (e.g. because they have a propensity towards certain responses) and may not realise it. I know that some researchers, including the ones from the following circles, have included trait questionnaires in their work for that reason, so that it can be taken into consideration as a covariate when using self-report scales (maybe these references could be useful examples to bring up if the authors do indeed mean this propensity aspect): https://doi.org/10.1145/3379503.3405662 and https://doi.org/10.1145/3631448 .
+To follow up on the trait scales pointers. Later on in the paper, it becomes more and more clear that the authors indeed are referring to users’ baseline responses (especially when reading about their study methodology chosen in section 5), and that it indeed seems to be the case that many HCI papers do not take participants’ baseline propensities/responses into consideration. However, I feel the argument for the importance of baselines could have been stronger. While the above references do not address stress responses, but rather, inter alia, reflection and rumination, they may still help strengthen the argument because both works demonstrated that some covariates (Trait Reflection, Trait Self-Compassion) had significant influence on subjective responses. The authors should explain why relying on these subjective baselines may not be sufficient to address this limitation in HCI research. Do the authors argue that their proposed solution with the model should be used instead? It might be worth underscoring what the authors think the specific added benefit of this model is, and how HCI researchers may use this model
+
+I would recommend not referring to future sections too frequently. Realistically, a reader is not going to refer to sections 4 or 6 when reading an introduction. Hence, I would remove the references to future sections at the end of the intro. Further, please refer to sections as "section" or "subsection" without using the § symbol. One can even use the LaTeX command \autoref, so one does not have to write out "section" in full; the command does it for you. This command can also be used for tables and figures.
+
+I would recommend to not immediately jump from a main section to another subsection without providing at least one or two introductory sentences. For instance, the Related Work section immediately jumps to 2.1.
+
+Line 163: "perceived-stress" -> should be "perceived stress"
+
+Line 176-180: While this may be a matter of personal preference, I am personally not a big fan of referring to results (as is done by referring to section 3) from this paper in the Related Work section. Preferably, the research gaps and research motivations should be made clear from what is known from existing literature already; it is, in a way, weird to try to make an argument as to why we want to conduct a certain type of research through the results, because the results should not have been known at the point when trying to make an argument for the paper.
+
+The writing is, at times, colloquial. Some examples: line 212 ("is not who wins but what state…"), line 237 ("all we need here"). Try to double-check for colloquial phrasing throughout the manuscript and make it more academic.
+
+Provide the full term for TSST when it is first introduced on line 253. (Actually, TSST is first introduced on line 62, but by referring to its full name, "Trier Social Stress Test", in that particular sentence, the abbreviation is not provided. Therefore, I would recommend that the authors ensure consistency in the introduction of abbreviations. When the Trier Social Stress Test is first introduced on line 62, also provide the abbreviation accordingly.)
+
+On line 256, the authors refer to so-called "neutral conditions", but what do they exactly mean by this? It would be helpful to clarify this further, especially since "neutral" is in double quotation marks, suggesting the authors may be implying something about its meaning.
+
+On line 251, the authors refer to a so-called "VR plank" but do not explicitly explain what they mean by it. Previously, on line 62, there was a reference to a "virtual plank", but it is unclear whether this is the same plank the authors refer to, given the lack of a citation.
+
+In section 5, the authors detail how the datasets were obtained in the original references. However, given how this section is written at the beginning, it almost reads as if the authors had set up those user studies themselves. For enhanced readability, I would recommend being more explicit about who conducted these studies and created the datasets, e.g., by mentioning the exact authors' names.
+
+In Discussion 7, I find that more convincing information could have been provided regarding the use of the authors' contributions. Currently, it remains an open question how the authors' contribution could have added much value to the HCI community, especially given that HCI researchers are likely to continue with the same standardised questionnaire/scale practices.
+To illustrate, on lines 1055-1057, it is mentioned that researchers should vary their study design (e.g., by having at least two conditions, preferably more than two) to ensure that their instruments work more effectively. The authors also point to SenseCobot's five complexity levels as an example. However, whether it is possible to accommodate such different complexity levels of tasks in HCI studies depends largely on the task at hand and the design. In other words, accommodating this may not always be possible. Have the authors considered this limitation and whether the value of their model can still be used effectively if this requirement is not met?
+
+I would recommend restructuring 7.3 by giving each bolded pointer its own paragraph, rather than starting random sentences with these bold statements. Currently, it is also not indicated (at the start of this subsection) what these bold statements are supposed to represent. Are these requirements for how the instrument should be used?
+
+Line 1065: "For a practitioner, the operational sequence is simple:" -> the "simple" is subjective and therefore too colloquial.
+
+In general, the way the Discussion is currently written still leaves some questions unanswered for me, and most of these pointers are also relevant for the Introduction, when the research goal is initially introduced.
+One of the first points the authors aim to highlight in the intro is that stress is not the same for everyone (some find certain tasks stressful and others do not), and what designers consider stressful may not perfectly align with what a standardised questionnaire/scale aims to capture. However, in the current state of the manuscript, I do not see how either of these two main problems should be a reason for HCI researchers to use this new instrument, for the following reason. When setting up a rigorous user study, to capture participants' stress levels, two options come to my mind at the top of my head that can be used to evaluate this: (1) measuring a user's baseline HR or respiration levels at the start of the study, and/or (2) statistically comparing the subjective responses across conditions.
+While it is true that for option 2, there is a possibility that the scales (chosen) may not perfectly fit any study scenario, and some scales may focus more on physical stress and others may focus more on subjective stress, they are still valuable tools for assessing statistical significance across conditions. To illustrate, if an HCI study were to set up a stressful condition, but this scenario is not stressful for certain participants, then this will also be reflected in the statistical results. The same applies for using option 1. Despite this, I do think that HCI studies do not sufficiently take participants' traits, personalities, and propensities into consideration.
+Therefore, given these examples, it remains somewhat unclear to me what the research problem is from an HCI user-study point of view, except that HCI studies do not take these traits into consideration. Can an instrument like the one proposed in this paper help with this issue? Currently, this is not entirely clear to me, given the Introduction and the Discussion.
+
+
+
+
+Originality (Round 1)
+somewhat agree
+Correctness (Round 1)
+neither agree nor disagree
+Novelty (Round 1)
+neither agree nor disagree
+Importance (Round 1)
+neither agree nor disagree
+Clarity of Exposition (Round 1)
+somewhat disagree
+Recommendation (Round 1)
+I recommend Revise and Resubmit.
+Figure Descriptions
+The figure descriptions are adequate and follow the accessibility guidelines.

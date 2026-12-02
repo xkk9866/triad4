@@ -1,0 +1,16 @@
+\begin{tabular}{lccccc|ccccc}
+\toprule
+ & \multicolumn{5}{c|}{Independent corpora, consistent designs} & \multicolumn{5}{c}{Mismatched design labels} \\
+\cmidrule(lr){2-6}\cmidrule(lr){7-11}
+ & \multicolumn{2}{c}{SWELL-KW} & EPIStress & CogLoad & & \multicolumn{2}{c}{Full MP-HRC} & \multicolumn{2}{c}{no intent} & LOADX \\
+Method & effort & arousal & arousal & frustr. & Mean & NASA & SAM & NASA & SAM & mental \\
+Labelled sessions & 46 & 37 & 73 & 192 & -- & 721 & 408 & 721 & 408 & 320 \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.679 & \underline{0.544} & 0.365 & 0.387 & 0.494 & 0.542 & 0.596 & 0.586 & 0.631 & 0.548 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.664 & 0.444 & \textbf{0.470} & \textbf{0.436} & 0.503 & \underline{0.616} & \underline{0.638} & 0.616 & 0.638 & \underline{0.651} \\
+Confident learning~\cite{northcutt2021confident} & \textbf{0.690} & 0.541 & 0.384 & 0.393 & 0.502 & 0.551 & 0.596 & 0.612 & 0.641 & 0.580 \\
+SimiFeat~\cite{zhu2022detecting} & 0.658 & 0.518 & 0.351 & 0.419 & 0.486 & 0.542 & 0.570 & 0.579 & 0.594 & 0.548 \\
+Raykar et al.~\cite{raykar2010learning} & \underline{0.681} & \underline{0.544} & \underline{0.441} & 0.378 & \textbf{0.511} & 0.542 & 0.597 & \underline{0.644} & \underline{0.694} & 0.636 \\
+\textbf{\triad} & \underline{0.681} & \textbf{0.553} & 0.373 & \underline{0.421} & \underline{0.507} & \textbf{0.682} & \textbf{0.720} & \textbf{0.704} & \textbf{0.719} & \textbf{0.653} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,22 @@
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & \multicolumn{2}{c}{Sound designs (4 views)} & \multicolumn{2}{c}{Full industrial protocol (2 views)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Method & \multicolumn{2}{c}{Mean held-out AUC} & \multicolumn{2}{c}{Mean held-out AUC} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & \multicolumn{2}{c}{0.778} & \multicolumn{2}{c}{0.569} \\
+Report-only~\cite{bussolan2025multiphysio} & \multicolumn{2}{c}{0.739} & \multicolumn{2}{c}{\underline{0.627}} \\
+Confident learning~\cite{northcutt2021confident} & \multicolumn{2}{c}{\underline{0.784}} & \multicolumn{2}{c}{0.574} \\
+SimiFeat~\cite{zhu2022detecting} & \multicolumn{2}{c}{0.779} & \multicolumn{2}{c}{0.556} \\
+Raykar et al.~\cite{raykar2010learning} & \multicolumn{2}{c}{0.778} & \multicolumn{2}{c}{0.570} \\
+\textbf{\triad} & \multicolumn{2}{c}{\textbf{0.793}} & \multicolumn{2}{c}{\textbf{0.701}} \\
+\midrule
+Comparator for \triad & $\Delta$ AUC & People gaining & $\Delta$ AUC & People gaining \\
+\midrule
+Condition-only & +0.015 & 34\% & +0.132 & 69\% \\
+Report-only & +0.054 & 58\% & +0.074 & 69\% \\
+Confident learning & +0.009 & 34\% & +0.127 & 77\% \\
+SimiFeat & +0.014 & 44\% & +0.145 & 77\% \\
+Raykar et al. & +0.015 & 34\% & +0.131 & 71\% \\
+\bottomrule
+\end{tabular}

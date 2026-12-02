@@ -1,0 +1,17 @@
+\begin{tabular}{lccccccccccccccc}
+\toprule
+Method & \multicolumn{6}{c}{Against the design label} & \multicolumn{9}{c}{Against the self-report} \\
+\cmidrule(lr){2-7} \cmidrule(lr){8-16}
+ & \multicolumn{3}{c}{\shortstack{\mphrc\\day~1}} & \multicolumn{3}{c}{\sensecobot} & \multicolumn{3}{c}{\shortstack{\mphrc\\day~1}} & \multicolumn{3}{c}{\wesad} & \multicolumn{3}{c}{\sensecobot} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-10} \cmidrule(lr){11-13} \cmidrule(lr){14-16}
+ & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC & BAcc & F1 & AUROC \\
+\shortstack[l]{Labelled\\sessions} & \multicolumn{3}{c}{400} & \multicolumn{3}{c}{84} & \multicolumn{3}{c}{348} & \multicolumn{3}{c}{55} & \multicolumn{3}{c}{60} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.766 & 0.797 & \textbf{0.919} & 0.849 & 0.849 & 0.937 & 0.586 & 0.536 & \underline{0.637} & \textbf{0.759} & \underline{0.735} & 0.796 & 0.779 & 0.780 & \underline{0.862} \\
+Report-only~\cite{bussolan2025multiphysio} & 0.711 & 0.622 & 0.795 & \underline{0.861} & \underline{0.861} & \underline{0.942} & 0.574 & \textbf{0.574} & 0.594 & \underline{0.744} & \textbf{0.739} & 0.720 & \textbf{0.828} & \textbf{0.830} & 0.861 \\
+\shortstack[l]{Confident\\learning~\cite{northcutt2021confident}} & \underline{0.792} & \textbf{0.820} & \underline{0.917} & 0.857 & 0.857 & 0.937 & \underline{0.590} & 0.546 & 0.634 & \textbf{0.759} & \underline{0.735} & 0.796 & 0.787 & 0.787 & \textbf{0.872} \\
+SimiFeat~\cite{zhu2022detecting} & 0.694 & 0.734 & 0.915 & 0.798 & 0.795 & 0.883 & 0.572 & 0.492 & 0.628 & \textbf{0.759} & \underline{0.735} & \textbf{0.808} & 0.753 & 0.755 & 0.788 \\
+Raykar et al.~\cite{raykar2010learning} & 0.686 & 0.543 & 0.873 & \textbf{0.881} & \textbf{0.881} & \textbf{0.948} & 0.551 & 0.539 & 0.611 & 0.701 & 0.697 & 0.733 & \underline{0.800} & \underline{0.799} & \textbf{0.872} \\
+\textbf{\triad} & \textbf{0.815} & \underline{0.813} & 0.915 & \underline{0.861} & \underline{0.861} & 0.924 & \textbf{0.593} & \underline{0.566} & \textbf{0.649} & \textbf{0.759} & \underline{0.735} & \underline{0.798} & 0.779 & 0.780 & 0.815 \\
+\bottomrule
+\end{tabular}

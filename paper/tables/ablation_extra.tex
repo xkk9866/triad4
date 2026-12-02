@@ -1,0 +1,23 @@
+\begin{tabular}{lcccccc}
+\toprule
+Variant & \multicolumn{2}{c}{\mphrc day~1} & \multicolumn{2}{c}{\sensecobot} & \multicolumn{2}{c}{\mphrc days~1--2} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & \aucA & $\bar{H}$ & \aucA & $\bar{H}$ & \aucA & $\bar{H}$ \\
+Sessions / views & 221 & 2 views & 45 & -- & 388 & 2 views \\
+\midrule
+\triad & 0.894 & 0.741 & 0.851 & -- & 0.782 & 0.701 \\
+\midrule
+$-$ intent tree (one multinomial head) & 0.903 & 0.748 & 0.868 & -- & 0.804 & 0.708 \\
+$-$ instrument marginalisation & 0.902 & 0.739 & 0.859 & -- & 0.744 & 0.688 \\
+$-$ within-condition head ($\eta=0$) & 0.889 & 0.737 & 0.853 & -- & 0.774 & 0.703 \\
+$-$ report calibration ($\eta=1$) & 0.897 & 0.736 & 0.861 & -- & 0.767 & 0.693 \\
+$-$ physiology in the posterior ($\tau=0$) & 0.895 & 0.743 & 0.857 & -- & 0.782 & 0.700 \\
+$-$ report-validity constraint & 0.900 & 0.739 & 0.857 & -- & 0.692 & 0.706 \\
+$-$ cross-fitting & 0.895 & 0.745 & 0.851 & -- & 0.754 & 0.705 \\
+$-$ condition view & 0.710 & 0.626 & 0.670 & -- & 0.606 & 0.617 \\
+$-$ report view & 0.887 & 0.727 & 0.857 & -- & 0.867 & 0.477 \\
+$-$ person baselines & 0.899 & 0.730 & 0.876 & -- & 0.786 & 0.695 \\
+$-$ design prior ($a=0$) & 0.851 & 0.727 & 0.849 & -- & 0.656 & 0.701 \\
+Student-$t$ report model & 0.892 & 0.735 & 0.851 & -- & 0.787 & 0.697 \\
+\bottomrule
+\end{tabular}

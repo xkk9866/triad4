@@ -1,0 +1,90 @@
+\section{\triad: Triangulating Three Views of One State}
+\label{sec:method}
+
+\triad{} produces two quantities during training (\autoref{fig:model}). Each recording receives a target that combines the assigned task, the participant's report and their physiology. Each task receives an efficacy estimate that lets a researcher compare the intended manipulation with the pattern across sessions. At test time, a new participant's recording alone supplies the detector input. Their questionnaire can therefore serve as a separate check on what the score tracks.
+
+
+
+\subsection{Latent-State Model}
+\label{sec:model}
+We model a session at the resolution of the study's labels. The binary variable $s_{ij}$ indicates whether participant $i$ experienced an elevation in the training questionnaire's construct during session $j$, relative to their personal baseline. In the datasets below, the construct is state anxiety or mental effort (\autoref{sec:protocol}). In Figure~\ref{fig:model}a, the assigned condition, post-session report and wearable recording provide three views of this state.
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_method.pdf}
+  \caption{How \triad learns from reports and scores new recordings. (a)~Task and report initialise a training target for each session. Physiology from participant-wise cross-fitting updates it. The gate restores the preceding fit if expected disagreement with reports exceeds the best accepted value by more than $\delta=0.005$. (b)~The one-dimensional residual network (ResNet-1D) illustrates a 60-second input with seconds 20--24 of S1037's manual trial~2. The icons denote sensor types, not device models or placement. The recorded electrocardiogram (ECG), electrodermal activity (EDA), electromyogram (EMG) and respiration (RESP) traces use separate scales. Map dimensions are channels by time steps. GAP denotes global average pooling. Averaging window log-odds yields the session score evaluated against participant reports.}
+  \Description{Two linked stages of TRIAD. The training diagram shows condition and report entering EM, followed by five-fold physiological updates and an accept-or-restore decision. The inference diagram pairs schematic ECG electrodes marked by a heart, finger EDA electrodes, surface EMG electrodes marked by a muscle, and a respiration belt with four recorded signal channels. These channels enter a convolutional stem and four residual blocks. A magnified block shows two convolutions and a shortcut. The pooled embedding feeds a condition head and a state head. Their task-weighted combination yields window probabilities. The output card identifies an anxiety-related session score referenced to the participant's usual ratings.}
+  \label{fig:model}
+\end{figure}
+
+\begin{align}
+  s_{ij}\mid c_{ij} &\sim \mathrm{Bernoulli}(\pi_{c_{ij}}), \label{eq:c}\\
+  q_{ij}\mid s_{ij}, i &\sim \mathcal{N}(\alpha_i + \beta\, s_{ij},\ \sigma^2), \label{eq:q}\\
+  x_{ij}\mid s_{ij} &\sim p(x\mid s_{ij}), \label{eq:x}
+\end{align}
+where $i$ indexes participants, $j$ indexes sessions, $s_{ij}$ indicates an elevated state and $c_{ij}$ is the assigned condition. The efficacy $\pi_c$ is the probability of that state in condition $c$. The report $q_{ij}$ has participant baseline $\alpha_i$, mean shift $\beta$ when the state is elevated, and error variance $\sigma^2$, where $\mathcal N(\mu,\sigma^2)$ denotes a normal distribution with mean $\mu$ and variance $\sigma^2$. The wearable features $x_{ij}$ have conditional density $p(x\mid s_{ij})$. A classifier estimates the corresponding physiological evidence.
+
+The assigned condition acts as an instrument when conditions differ in efficacy and influence the measurements through the state. A fixed task order can introduce habituation or carryover. Accordingly, $\pi_c$ describes the condition as delivered in its protocol. Interpreting it as the isolated effect of an activity would require a design that separates activity from order. The model uses the following conditional independences.
+\begin{description}
+\item[(A1) Report exclusion.] $q\perp c\mid s$: the condition affects the report only through the state. It fails under a demand characteristic, when participants report anxiety because they know the task is meant to be stressful~\cite{orne1962demand}.
+\item[(A2) Conditionally independent measurements.] $q\perp x\mid s$ within a condition: report and physiological error are unrelated. It fails if, for example, participants who move more also rate their arousal higher.
+\item[(A3) Physiological exclusion.] $x\perp c\mid s$. It fails whenever a task changes physiology through movement, posture or speech.
+\end{description}
+(A1) and (A3) are the instrument's exclusion restrictions; (A2) makes report and physiology two measurements of one cause, which together with a relevant instrument identifies the model (Proposition~\ref{prop:ident}). The posterior uses all three, and the detector drops (A3). \autoref{tab:assumptions} lists every assumption, the results that use it and where it is tested. For example, exertion during disassembly can change the recording directly. The within-condition centring in the scoring rule accommodates task-related physiology at test time. The training posterior and the fitted task efficacies still depend on the measurement assumptions above.
+
+\subsection{Estimating Training Targets}
+\label{sec:inference}
+Consider the disputed disassembly trial. Its assigned task sets an initial expectation for anxiety. The participant's report can move that expectation up or down relative to their usual rating. Physiology contributes evidence learned from other participants. In expectation--maximisation (EM)~\cite{dempster1977em}, the E-step adds these contributions on a log-odds scale.
+\begin{equation}
+  \operatorname{logit}\gamma_{ij}
+  = \underbrace{\operatorname{logit}\pi_{c_{ij}}}_{\text{design prior}}
+  + \underbrace{\frac{\beta\,(q_{ij}-\alpha_i)-\beta^2/2}{\sigma^2}}_{\text{report likelihood ratio}}
+  + \underbrace{\tau\Big[\operatorname{logit}\hat f^{\,\text{oof}}(x_{ij})-\operatorname{logit}\bar\gamma\Big]}_{\text{physiological likelihood ratio}},
+  \label{eq:estep}
+\end{equation}
+where $\gamma_{ij}=p(s_{ij}=1\mid c_{ij},q_{ij},x_{ij})$ is the fitted probability of an elevated state for participant $i$ in session $j$, and $\operatorname{logit}p=\log[p/(1-p)]$. The out-of-fold classifier prediction $\hat f^{\,\text{oof}}(x_{ij})$ comes from a fit that excludes participant $i$. Subtracting the log-odds of the mean target $\bar\gamma$ removes the contribution of the training prevalence. The weight $\tau\geq 0$ sets the influence of the remaining physiological evidence. For the disassembly trial, the fitted support for the positive task label is $\gamma_{ij}$ and the support for the negative report label is $1-\gamma_{ij}$. These quantities express agreement with the state under the model's assumptions.
+
+The M-step averages the posterior targets for each condition and shrinks its efficacy $\pi_c$ towards the design intent. The Beta prior has the weight of $a=20$ sessions and mean $p^0_c$ equal to 0.85 for a stressor, 0.15 for calm and 0.5 for an unspecified condition. A frequently observed task can therefore depart substantially from its stated intent. Weighted least squares estimates the participant baselines $\alpha_i$, report shift $\beta$ and residual scale $\sigma$ from both possible states, weighting them by $\gamma_{ij}$ and $1-\gamma_{ij}$. Each baseline is shrunk towards the grand mean by one pseudo-observation.
+
+Fitting begins with the task and report alone. Their converged posterior $\gamma^\star$ supplies a reference against which to judge each subsequent physiological update. A classifier that has learned to distinguish movement from rest can otherwise reinforce that distinction on every pass.
+
+\paragraph{Cross-Fitting Against Self-Confirmation.}
+For \autoref{eq:estep}, we divide training participants into five folds. Each session receives a physiological prediction from a classifier trained on the other four folds. This separation prevents a session's provisional label from being reused as evidence for itself, following the logic of cross-fitting~\cite{chernozhukov2018double} and co-training~\cite{blum1998combining}.
+
+\paragraph{A Calibrated Nuisance Model Against Over-Confidence.}
+Every E-step uses a standardised logistic regression with an $\ell_2$ penalty. Its output supplies the log-odds term in \autoref{eq:estep}. Keeping this estimator fixed across deployed architectures also avoids feeding extreme tree-ensemble probabilities into successive updates.
+
+\paragraph{A Report-Validity Constraint Against Construct Drift.}
+A wearable readily distinguishes sitting from moving. If the physiological classifier reinforces that distinction at each update, the training targets can come to reflect posture even when posture carries little information about the reported state. We therefore use disagreement with the reports to constrain successive updates. Following posterior regularisation~\cite{ganchev2010posterior}, we restrict the physiological update to targets that satisfy
+\begin{equation}
+  \mathcal Q_\delta=\Big\{\gamma:\ D_R(\gamma)\le D_R^{\star}+\delta\Big\},\qquad
+  D_R(\gamma)=\frac1n\sum_{ij}\big[\gamma_{ij}(1-r_{ij})+(1-\gamma_{ij})\,r_{ij}\big],
+  \label{eq:constraint}
+\end{equation}
+where $n$ counts training sessions with a defined binary report $r_{ij}$, $D_R(\gamma)$ is the expected disagreement between the candidate posterior $\gamma$ and those reports, and $D_R^\star$ is the smallest disagreement among accepted fits, initially that of $\gamma^\star$. The feasible set $\mathcal Q_\delta$ permits an increase of at most $\delta$. If an update crosses that bound, we restore the preceding fit and end the physiological phase. Otherwise updates continue for up to 16 sweeps ($\tau=1$, $\delta=0.005$). Using the report as a reference lets physiology refine a label while limiting drift toward a partition, such as movement versus rest, that the study design already rewards.
+
+\subsection{Scoring a New Session from Physiology}
+\label{sec:detector}
+The detector scores a new session from physiology alone (\autoref{fig:model}b). A single classifier trained on the posterior must map every condition to its efficacy along one direction of feature space, and it cannot separate physiology that differs \emph{between tasks} (A3 fails) from physiology that differs \emph{between states within a task}. The detector is instead the posterior predictive of a model that drops (A3), $x\mid c,s\sim p(x\mid c,s)$:
+\begin{equation}
+  P(s{=}1\mid x)=\sum_{c} p(c\mid x)\,\sigma\!\big(\operatorname{logit}\hat\pi_c+\hat\eta\,[f(x)-m_c]\big),
+  \label{eq:detector}
+\end{equation}
+where $\sigma(\cdot)$ denotes the logistic function (not the report noise), the \emph{condition head} $p(c\mid x)$ gives the probability that a recording comes from condition $c$, $\hat\pi_c$ is the efficacy estimated by the latent model, the \emph{state head} $f(x)$ is a classifier's log-odds fitted to the posterior $\gamma$, $m_c$ is the mean of its cross-fitted scores in condition $c$, and $\hat\eta\ge0$ is the weight of within-condition physiology. In words, the condition head says which condition a recording resembles, the efficacy says how often that condition produced the state, and the state head says where the recording lies within its condition. A physiological difference between conditions, whether caused by the state or by the task, reaches the score only through $\hat\pi_c$, which is estimated from the design and the reports. $\hat\pi_c$ is not the condition's share of high reports: the latent model separates that share into the prevalence of the state and the report's own error, anchors each report to its person's baseline and shrinks the prevalence toward the design intent. A condition whose reports run high for reasons other than the state therefore keeps a low efficacy: WESAD's baseline is reported above the participant's median in 57\% of sessions (\autoref{sec:problem}) and receives an efficacy of 0.09 (\autoref{fig:pi}).
+
+\paragraph{An Intent Tree for the Condition Head.} The head first distinguishes conditions with stated intent from those without it. Among conditions with stated intent, it separates stressors from calm conditions and estimates the condition within each group. Thus $p(c\mid x)=p(d_c\mid x)\,p(c\mid x,d_c)$, where $d_c$ is the intent of condition $c$. The stressor-versus-calm factor uses the same classifier and sessions as condition-only training. Consider a design in which every condition has stated intent, efficacies are equal within each intent, stressors have higher efficacy than calm conditions and $\hat\eta=0$. Then \autoref{eq:detector} reduces to $\hat\pi_0+(\hat\pi_1-\hat\pi_0)\,p(d{=}1\mid x)$. Its ranking within a fit is exactly the condition-only ranking. Differences in efficacy within an intent can change that ranking, and a positive $\hat\eta$ allows physiology to distinguish sessions within a task.
+
+\paragraph{Report Calibration.} The weight $\hat\eta$ is not a tuning constant but the value that best explains the reports given the condition and the within-condition physiological score,
+\begin{equation}
+  \hat\eta=\arg\max_{\eta\ge0}\sum_{ij}\log\!\Big[\rho_{ij}\,\mathcal N(q_{ij};\hat\alpha_i+\hat\beta,\hat\sigma^2)+(1-\rho_{ij})\,\mathcal N(q_{ij};\hat\alpha_i,\hat\sigma^2)\Big],\quad
+  \rho_{ij}=\sigma\!\big(\operatorname{logit}\hat\pi_{c_{ij}}+\eta\,e_{ij}\big),
+  \label{eq:eta}
+\end{equation}
+where $\mathcal N(q;\mu,\sigma^2)$ denotes the normal density at $q$ with mean $\mu$ and variance $\sigma^2$, $e_{ij}$ is the cross-fitted score centred within condition, and $\rho_{ij}$ is the session state probability implied by candidate weight $\eta$. The report parameters come from the latent model. The fitted $\hat\eta$ measures how much a change in within-task physiological log-odds helps explain participants' reports. A value near zero gives that change little weight in the score.
+
+\paragraph{Repetitions of One Task.} Within repetitions of one task the instrument is constant, so \autoref{eq:detector} varies mainly with how much each repetition resembles conditions of other efficacy. For comparing repetitions, \triad therefore provides a \emph{within-person readout}. With person and condition fixed, the report model gives $q_{ij}-\bar q_{ic}=\beta\,(s_{ij}-\bar s_{ic})+\text{noise}$, where bars denote means over participant $i$'s sessions in condition $c$, and centring the features on the same cell removes the task signature and the person's level. The readout weights each standardised feature by its covariance with these report deviations over the training participants' repeated cells, which is the limit of ridge regression that grouped cross-validation selects here.
+
+\paragraph{Classifier Families.} The heads use the input representation of their classifier family. With logistic regression, every factor of the condition head and the state head is an $\ell_2$ logistic regression with the baselines' regularisation; with tree ensembles, the state head and the stressor-versus-calm factor are the family's own ensemble and the other factors stay logistic; a temporal network carries both heads on one encoder of the raw signals (training details in \autoref{app:impl}).
+
+\subsection{Theoretical Properties}
+\label{sec:theory}
+The population model identifies condition efficacy when the manipulation is informative and assumptions (A1)--(A3) hold (Proposition~\ref{prop:ident}). An informative reserved report preserves the detector ranking against the latent state if its error is independent of physiology given that state (Corollary~\ref{cor:heldout}). The report constraint has a narrower guarantee. When the initial targets predict the reports better than the best constant prediction, shifting them towards a physiological partition independent of the reports increases expected disagreement. The allowance $\delta$ then bounds how far an update can move towards that partition (Proposition~\ref{prop:anchor}). For the deployed, within-condition centred score, report calibration assigns zero weight to a component independent of both state and report. The unit-weight result applies when the score recovers the within-condition log-likelihood ratio (Proposition~\ref{prop:eta}). Appendix~\ref{app:proofs} gives the formal statements and derivations. Section~\ref{sec:res:sensitivity} tests the consequences of violating their assumptions.

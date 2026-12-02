@@ -92,30 +92,29 @@ class TRIAD:
     subject_baseline : per-participant alpha_i (True) or a shared alpha (False).
     use_c / use_q : ablation switches for the condition prior and the self-report likelihood.
     lam_alpha : ridge shrinkage of alpha_i toward the grand mean (in units of pseudo-observations).
+    pi_prior : strength a of the Beta design prior, in pseudo-sessions (0 = no prior).
     n_iter_cq : EM iterations run without the classifier (cheap warm start); n_iter_x : iterations with X view.
-    pi_init : dict condition -> initial P(S=1 | c); defaults derived from the binary design intent (0.85 / 0.15 / 0.5).
+    The design intent sets the prior centre p0_c (0.85 / 0.15 / 0.5 for stressor / calm / no stated intent).
     """
 
     def __init__(self, clf=None, tau=1.0, cross_fit=True, n_folds=5, subject_baseline=True, use_c=True, use_q=True,
-                 lam_alpha=1.0, pi_prior=20.0, n_iter_cq=50, n_iter_x=16, tol=1e-4, pi_init=None, pi_clip=(0.02, 0.98),
-                 x_model="auto", calibrate=False, q_dist="gauss", nu=4.0, anchor=True, anchor_tol=0.005,
-                 x_bound=None, deploy="soft", random_state=0, verbose=False):
+                 lam_alpha=1.0, pi_prior=20.0, n_iter_cq=50, n_iter_x=16, tol=1e-4, pi_clip=(0.02, 0.98),
+                 x_model="auto", q_dist="gauss", nu=4.0, anchor=True, anchor_tol=0.005, random_state=0,
+                 verbose=False):
         """clf: deployment classifier trained on the final posterior.  x_model: nuisance classifier used inside the
         E-step ("auto" = standardised logistic regression, a well-calibrated choice; None = same as clf).
         q_dist: "gauss" or "t" (Student-t with nu degrees of freedom; a heavy-tailed report likelihood whose
         log-likelihood ratio is bounded, so a single extreme questionnaire score cannot override the other views).
-        anchor: report-anchored early stopping of the physiological sweeps (stop once the posterior's expected
-        disagreement with the binarised self-report rises more than anchor_tol above its best value).
-        True reproduces the original feature estimator, whose first physiological update sets the
-        reference unconditionally. With "cq_guarded" the completed design-and-report posterior
-        is already a feasible candidate and the first physiological update must pass the same
-        check as subsequent updates. False disables rejection."""
+        anchor: the report-validity constraint on the physiological sweeps (stop once the posterior's expected
+        disagreement with the binarised self-report rises more than anchor_tol above its best value; the first
+        physiological update sets the reference).  False disables it (ablation).
+"""
         self.clf, self.tau, self.cross_fit, self.n_folds = clf, tau, cross_fit, n_folds
         self.subject_baseline, self.use_c, self.use_q = subject_baseline, use_c, use_q
         self.lam_alpha, self.pi_prior, self.n_iter_cq, self.n_iter_x, self.tol = lam_alpha, pi_prior, n_iter_cq, n_iter_x, tol
-        self.pi_init, self.pi_clip, self.random_state, self.verbose = pi_init, pi_clip, random_state, verbose
-        self.calibrate, self.q_dist, self.nu = calibrate, q_dist, nu
-        self.anchor, self.anchor_tol, self.x_bound, self.deploy = anchor, anchor_tol, x_bound, deploy
+        self.pi_clip, self.random_state, self.verbose = pi_clip, random_state, verbose
+        self.q_dist, self.nu = q_dist, nu
+        self.anchor, self.anchor_tol = anchor, anchor_tol
         self.x_model = _ScaledLR() if x_model == "auto" else x_model
 
     # ------------------------------------------------------------------ M-step pieces
@@ -130,54 +129,6 @@ class TRIAD:
         """
         pi = {}
         conds = np.unique(cond)
-        if isinstance(self.pi_prior, str) and self.pi_prior.startswith("median"):
-            # robust empirical-Bayes centre: conditions with the same design intent share a Beta prior centred on the
-            # *median* posterior efficacy of that group (a failed stressor is the exception the median ignores; when
-            # every stressor is nearly always effective the centre moves to ~0.95 and the prior no longer biases
-            # eps_C toward 0.15).  Strength a in pseudo-sessions as before (default 20; "median:50" etc.).
-            a = float(self.pi_prior.split(":")[1]) if ":" in self.pi_prior else 20.0
-            phat = {c: float(gamma[cond == c].mean()) for c in conds}
-            self.eb_ = {}
-            for g in set(self.group_.values()):
-                cs = [c for c in conds if self.group_[c] == g]
-                m0 = float(np.mean([self.p0_[c] for c in cs]))
-                # median over conditions, with the design intent counted as one extra (pseudo-)condition
-                m = float(np.median([phat[c] for c in cs] + [m0]))
-                m = float(np.clip(m, 0.05, 0.95))
-                self.eb_[g] = (m, a)
-                for c in cs:
-                    mm = cond == c
-                    pi[c] = float(np.clip((gamma[mm].sum() + a * m) / (mm.sum() + a), *self.pi_clip))
-            return pi
-        if self.pi_prior == "eb":
-            # hierarchical (empirical-Bayes) prior: conditions with the same design intent share a Beta(a m, a (1-m))
-            # prior whose centre m and strength a are estimated from the current posterior by the method of moments.
-            # If all stressors are (nearly) equally effective the prior pools them; if one fails, the between-
-            # condition variance grows, a shrinks and that condition is free to deviate.  Nothing is fixed at 0.85.
-            cnt = {c: float((cond == c).sum()) for c in conds}
-            phat = {c: float(gamma[cond == c].mean()) for c in conds}
-            self.eb_ = {}
-            for g in set(self.group_.values()):
-                cs = [c for c in conds if self.group_[c] == g]
-                n_g = np.array([cnt[c] for c in cs])
-                p_g = np.array([phat[c] for c in cs])
-                # weak anchor toward the design intent keeps the centre identified with very few conditions
-                a0, m0 = 5.0, float(np.mean([self.p0_[c] for c in cs]))
-                m = float((np.sum(n_g * p_g) + a0 * m0) / (n_g.sum() + a0))
-                m = float(np.clip(m, 0.05, 0.95))
-                if len(cs) >= 2:
-                    between = float(np.average((p_g - m) ** 2, weights=n_g))
-                    within = float(np.average(m * (1 - m) / n_g, weights=n_g))
-                    V = between - within
-                    a = m * (1 - m) / V - 1 if V > 1e-6 else 200.0
-                    a = float(np.clip(a, 2.0, 200.0))
-                else:
-                    a = 20.0
-                self.eb_[g] = (m, a)
-                for c in cs:
-                    mm = cond == c
-                    pi[c] = float(np.clip((gamma[mm].sum() + a * m) / (mm.sum() + a), *self.pi_clip))
-            return pi
         a = self.pi_prior
         for c in conds:
             m = cond == c
@@ -195,9 +146,8 @@ class TRIAD:
 
         For the Student-t report model the update is the usual scale-mixture EM: every (session, state) residual is
         down-weighted by its posterior precision multiplier w = (nu+1)/(nu + r^2/sigma^2), so far-outlying reports pull
-        the baseline, the sensitivity and the scale less than under a Gaussian.  lam_alpha="auto" uses the empirical-
-        Bayes random-effects estimate lam = sigma^2 / tau_alpha^2 (tau_alpha^2 = between-participant variance of the
-        de-activated report residuals), otherwise the given pseudo-observation count.
+        the baseline, the sensitivity and the scale less than under a Gaussian.  lam_alpha is the shrinkage of alpha_i
+        toward the grand mean in pseudo-observations.
         """
         n, M = Q.shape
         alpha = np.zeros((self.n_subj_, M))
@@ -215,18 +165,10 @@ class TRIAD:
             a = np.full(self.n_subj_, mu)
             b = float(self.beta_[m]) if hasattr(self, "beta_") else max(qq.std(), 1e-3)
             s2 = float(self.sigma_[m] ** 2) if hasattr(self, "sigma_") else max(qq.var(), 1e-6)
-            lam = self.lam_alpha if self.lam_alpha != "auto" else 1.0
+            lam = self.lam_alpha
             for _ in range(5):
                 r1, r0 = qq - a[ss] - b, qq - a[ss]
                 w1, w0 = g * self._t_weights(r1 ** 2, s2), (1 - g) * self._t_weights(r0 ** 2, s2)
-                if self.lam_alpha == "auto" and self.subject_baseline:
-                    # empirical Bayes: alpha_i ~ N(mu, tau^2); tau^2 = var of per-participant means of the
-                    # de-activated report (q - gamma*b) minus its sampling variance sigma^2 / n_i
-                    cnt = np.bincount(ss, minlength=self.n_subj_)
-                    means = np.bincount(ss, weights=qq - g * b, minlength=self.n_subj_) / np.maximum(cnt, 1)
-                    has = cnt > 0
-                    tau2 = max(means[has].var() - s2 * np.mean(1.0 / cnt[has]), 0.05 * s2)
-                    lam = s2 / tau2
                 # alpha_i | beta: minimise sum w1 (q-a-b)^2 + w0 (q-a)^2 + lam (a-mu)^2
                 if self.subject_baseline:
                     num = np.bincount(ss, weights=w1 * (qq - b) + w0 * qq, minlength=self.n_subj_) + lam * mu
@@ -284,47 +226,15 @@ class TRIAD:
             for tr, te in gkf.split(Xw, gw, sw):
                 m = fit_soft(clf, Xw[tr], gw[tr])
                 lg[te] = _predict_logit(m, Xw[te])
-        if self.calibrate == "cq":
-            # the physiological score enters through a one-dimensional logistic link fitted to the posterior computed
-            # from design and reports alone (never from physiology), so its evidence scale is set by its out-of-fold
-            # validity against the independent views and cannot reinforce itself across sweeps
-            from sklearn.linear_model import LogisticRegression
-            ls = pool(lg, ws, n)
-            cal = fit_soft(LogisticRegression(C=1.0), ls[:, None], self._gamma_cq)
-            return _predict_logit(cal, ls[:, None]) - _safe_logit(self._gamma_cq.mean())
-        if self.calibrate == "report" and self._Ranchor is not None:
-            # report-calibrated link: the physiological score enters only through a one-dimensional logistic link
-            # fitted to the *independent* binarised report, de-attenuated by the report's estimated flip rates
-            # (P(R=1|x) = e0 + (1-e0-e1) P(S=1|x)).  A score that does not predict the reports (a task confound
-            # such as moving vs. sitting) therefore gets a flat link and contributes nothing to the E-step.
-            from sklearn.linear_model import LogisticRegression
-            ls = pool(lg, ws, n)
-            R = self._Ranchor
-            ok = np.isfinite(R)
-            cal = LogisticRegression(C=1.0).fit(ls[ok, None], R[ok].astype(int))
-            pR = cal.predict_proba(ls[:, None])[:, 1]
-            nz = self.label_noise_from(gamma, R)
-            den = max(1.0 - nz["e0"] - nz["e1"], 0.2)
-            pS = np.clip((pR - nz["e0"]) / den, 1e-3, 1 - 1e-3)
-            return _safe_logit(pS) - prior
-        if self.calibrate:
-            # Platt scaling of the (out-of-fold) log-odds against the current posterior: a nuisance classifier's
-            # scores are only used through a calibrated one-dimensional link, so tree ensembles cannot dominate the
-            # E-step with over-confident probabilities
-            from sklearn.linear_model import LogisticRegression
-            cal = fit_soft(LogisticRegression(C=1.0), lg[:, None], gw)
-            lg = _predict_logit(cal, lg[:, None])
         return pool(lg, ws, n) - prior
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None, cross_fit_groups=None):
+    def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None):
         """X [n,d]; cond [n] hashable condition ids; design [n] in {0,1,-1}; Q [n,M] (NaN ok); subj [n] ids.
 
         R (binarised report, NaN for ties) is used only as the anchor of the early-stopping rule for the physiological
         sweeps; when omitted it is derived from Q by a participant median split.
         X_win [n_w,d] / win_sess [n_w] optionally provide window-level features (index into sessions) for the X view.
-        cross_fit_groups can keep interacting participants in the same sensor fold while estimating
-        individual questionnaire baselines for each participant. Defaults to the participant ID.
         """
         if subj is None:  # called positionally as fit(X, cond, design, Q, subj)
             subj, R = R, None
@@ -337,22 +247,12 @@ class TRIAD:
         if Q.ndim == 1:
             Q = Q[:, None]
         subj = np.asarray(subj)
-        sensor_group = subj if cross_fit_groups is None else np.asarray(cross_fit_groups)
-        if cross_fit_groups is not None:
-            if sensor_group.shape != subj.shape or sensor_group.ndim != 1:
-                raise ValueError("Supply one cross-fitting group per session.")
-            if any(len(np.unique(sensor_group[subj == s])) != 1 for s in np.unique(subj)):
-                raise ValueError("A participant must belong to one sensor cross-fitting group.")
-            if self.cross_fit and len(np.unique(sensor_group)) < 2:
-                raise ValueError("Sensor cross-fitting needs at least two groups.")
         self.subj_index_ = {s: i for i, s in enumerate(np.unique(subj))}
         sidx = np.array([self.subj_index_[s] for s in subj])
         self.n_subj_ = len(self.subj_index_)
         n = len(cond)
         # initial posterior / prior centre from design intent
         gamma = np.where(design == 1, 0.85, np.where(design == 0, 0.15, 0.5)).astype(float)
-        if self.pi_init:
-            gamma = np.array([self.pi_init.get(c, g) for c, g in zip(cond, gamma)])
         self.p0_ = {c: float(gamma[cond == c].mean()) for c in np.unique(cond)}
         self.group_ = {c: int(np.round(np.mean(design[cond == c]))) for c in np.unique(cond)}
         self.history_ = []
@@ -362,18 +262,9 @@ class TRIAD:
         Ranchor = np.asarray(R, dtype=float) if R is not None else self._binarise(Q[:, 0], sidx)
         if not np.isfinite(Ranchor).any() or not self.use_q:
             Ranchor = None
-        self._Ranchor = Ranchor
-        self._gamma_cq = gamma.copy()
-        self.lam_hist_, self.lam_ = [], 0.0
-        self.D_ref_ = None
         self.cq_disagreement_ = None
         self.guard_history_ = []
         self.n_x_accepted_ = 0
-        cq_guarded = self.anchor == "cq_guarded"
-        if cq_guarded and self.n_iter_cq < 1:
-            raise ValueError("cq_guarded requires at least one design-and-report sweep")
-        if cq_guarded and self.anchor_tol < 0:
-            raise ValueError("cq_guarded requires nonnegative anchor_tol")
         xterm = np.zeros(n)
         it, n_x_done = 0, 0
         with_x = False
@@ -388,31 +279,18 @@ class TRIAD:
                 break
             if with_x and n_x_done == 0 and Ranchor is not None:
                 self.cq_disagreement_ = self._flip_rate(gamma, Ranchor)
-                if cq_guarded:
-                    best = (self.cq_disagreement_, self._snapshot(gamma))
             # M-step
             self.pi_ = self._m_pi(gamma, cond) if self.use_c else {c: float(gamma.mean()) for c in np.unique(cond)}
             if self.use_q:
                 self.alpha_, self.beta_, self.sigma_ = self._m_q(gamma, Q, sidx)
             if with_x:
-                xterm = self._x_loglr(X, gamma, sensor_group)
+                xterm = self._x_loglr(X, gamma, subj)
             # E-step
             lg = _safe_logit(np.array([self.pi_[c] for c in cond]))
             if self.use_q:
                 lg = lg + self._q_loglr(Q, sidx)
-            self._gamma_cq = expit(lg)
             if with_x:
-                xt = xterm if self.x_bound is None else np.clip(xterm, -self.x_bound, self.x_bound)
-                lg = lg + self.tau * xt
-                if self.anchor in ("project", "project_min") and Ranchor is not None:
-                    # report-validity projection (posterior regularisation): the KL-closest posterior whose expected
-                    # disagreement with the reports does not exceed that of the design-and-report posterior
-                    if self.D_ref_ is None:  # first physiological sweep: gamma is the design-and-report posterior
-                        self.D_ref_ = self._flip_rate(gamma, Ranchor)
-                    lg, self.lam_ = self._project(lg, Ranchor, self.D_ref_)
-                    self.lam_hist_.append(self.lam_)
-                    if self.anchor == "project_min":  # monotone: the reference is the best agreement reached so far
-                        self.D_ref_ = min(self.D_ref_, self._flip_rate(expit(lg), Ranchor))
+                lg = lg + self.tau * xterm
             new_gamma = expit(lg)
             delta = np.abs(new_gamma - gamma).mean()
             gamma = new_gamma
@@ -422,8 +300,8 @@ class TRIAD:
             it += 1
             if with_x:
                 n_x_done += 1
-                if (self.anchor is True or cq_guarded) and Ranchor is not None:
-                    # report-anchored early stopping: a physiological sweep is accepted only while the posterior keeps
+                if self.anchor and Ranchor is not None:
+                    # report-validity constraint: a physiological sweep is accepted only while the posterior keeps
                     # (or improves) its agreement with the self-report view.  The classifier view is flexible enough to
                     # represent any partition of the physiology, so left alone it can redefine the state (e.g. moving
                     # vs. sitting); the reports, which are independent of both design and sensors, anchor it.
@@ -452,47 +330,16 @@ class TRIAD:
         self.sidx_ = sidx
         # final deployable classifier on all data (windows if available)
         if self.clf is not None:
-            g_dep = gamma if self.deploy == "soft" else (gamma > 0.5).astype(float)
             if self._Xw is not None:
-                self.clf_ = fit_soft(self.clf, self._Xw, g_dep[self._ws])
+                self.clf_ = fit_soft(self.clf, self._Xw, gamma[self._ws])
             else:
-                self.clf_ = fit_soft(self.clf, X, g_dep)
+                self.clf_ = fit_soft(self.clf, X, gamma)
         else:
             self.clf_ = None
         self._Xw = self._ws = None  # do not keep training windows around
         # by-products
         self.eps_C_ = self._flip_rate(gamma, np.where(design >= 0, design, np.nan))
         return self
-
-    @staticmethod
-    def _project(lg, R, D_ref):
-        """KL projection of a factorised Bernoulli posterior (log-odds lg) onto {gamma : D_R(gamma) <= D_ref}.
-
-        D_R(gamma) = mean over sessions with a defined report split of R + gamma (1 - 2R) is linear in gamma, so the
-        I-projection is an exponential tilt: logit gamma'_ij = lg_ij - lam (1 - 2 R_ij), with the multiplier lam >= 0
-        set so that the constraint is active (lam = 0 if it is already satisfied).  Sessions without a report split are
-        not tilted.  Returns (projected log-odds, lam).
-        """
-        ok = np.isfinite(R)
-        if D_ref is None or not ok.any():
-            return lg, 0.0
-        w = np.where(ok, 1.0 - 2.0 * np.nan_to_num(R), 0.0)
-        Rk = R[ok]
-
-        def D(lam):
-            g = expit(lg[ok] - lam * w[ok])
-            return float((Rk + g * (1 - 2 * Rk)).mean())
-
-        if D(0.0) <= D_ref:
-            return lg, 0.0
-        lo, hi = 0.0, 1.0
-        while D(hi) > D_ref and hi < 1e3:
-            hi *= 2.0
-        for _ in range(60):
-            mid = 0.5 * (lo + hi)
-            lo, hi = (mid, hi) if D(mid) > D_ref else (lo, mid)
-        lam = hi
-        return lg - lam * w, float(lam)
 
     @staticmethod
     def _flip_rate(gamma, lab):
@@ -517,8 +364,7 @@ class TRIAD:
     def _snapshot(self, gamma):
         return dict(gamma=gamma.copy(), pi=dict(self.pi_), alpha=getattr(self, "alpha_", None),
                     beta=getattr(self, "beta_", None), sigma=getattr(self, "sigma_", None),
-                    lam_used=getattr(self, "lam_used_", None), eb=getattr(self, "eb_", None),
-                    gamma_cq=self._gamma_cq)
+                    lam_used=getattr(self, "lam_used_", None))
 
     def _restore(self, snap):
         self.pi_ = dict(snap["pi"])
@@ -526,9 +372,6 @@ class TRIAD:
             self.alpha_, self.beta_, self.sigma_ = snap["alpha"], snap["beta"], snap["sigma"]
         if snap["lam_used"] is not None:
             self.lam_used_ = snap["lam_used"]
-        if snap["eb"] is not None:
-            self.eb_ = snap["eb"]
-        self._gamma_cq = snap["gamma_cq"]
         return snap["gamma"].copy()
 
     def report_flip_rate(self, R):

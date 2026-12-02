@@ -1,4 +1,4 @@
-"""Temporal neural detectors on raw physiological signals, and TRIAD-Net.
+"""Temporal neural detectors on raw physiological signals: the baselines and TRIAD with a temporal detector.
 
 Every network reads one fixed-length window of the raw multichannel signal (60 s at 64 Hz) and returns the log-odds
 that the window was recorded in the activated state; the log-odds of a session is the mean over its windows.  Windows
@@ -11,8 +11,8 @@ Three temporal architectures share that interface:
 
 The input of a network is physiology only.  The design condition and the questionnaire never enter it; they define the
 target it is trained on.  All neural methods are participant-wise bagged ensembles of K members (member k never sees
-the participants of fold k), so that TRIAD-Net, which needs out-of-fold predictions as physiological evidence, and
-the baselines differ in nothing but that target.
+the participants of fold k), so that TRIAD, which needs out-of-fold predictions to calibrate its within-condition
+term, and the baselines differ in nothing but that target.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ class RawNet(nn.Module):
         return h
 
 
-class TwoHeadNet(RawNet):
+class StateConditionNet(RawNet):
     """One temporal encoder with a state head (log-odds of the latent state) and a condition head (which condition a
     window resembles): the two factors of TRIAD's instrument-marginalised detector.  The condition head follows the
     intent tree of triad.itriad.ConditionHead: no stated intent vs. stated, stressor vs. calm, condition within intent."""
@@ -174,7 +174,7 @@ class Ensemble:
         self.W = torch.as_tensor(data.W, device=device)
         self.ws = np.asarray(data.sess)
         self.n = len(data)
-        self.nets = [(TwoHeadNet(data.W.shape[1], n_cond, arch, groups=groups) if n_cond else RawNet(data.W.shape[1], arch)).to(device)
+        self.nets = [(StateConditionNet(data.W.shape[1], n_cond, arch, groups=groups) if n_cond else RawNet(data.W.shape[1], arch)).to(device)
                      for _ in range(K)]
         self.opts = [torch.optim.AdamW(n.parameters(), lr=lr, weight_decay=wd) for n in self.nets]
         self.scheds = [torch.optim.lr_scheduler.OneCycleLR(o, max_lr=lr, total_steps=None, epochs=epochs,
@@ -294,7 +294,7 @@ def _labels(design, R):
 
 
 class NetSupervised(_NeuralBase):
-    """target in {"design", "report", "filter"}: B1 / B2 / B6 with a temporal network."""
+    """target in {"design", "report"}: condition-only and report-only training with a temporal network."""
 
     def __init__(self, target="design", **kw):
         super().__init__(**kw)
@@ -302,28 +302,14 @@ class NetSupervised(_NeuralBase):
 
     def fit(self, data, cond, design, Q, R, subj, X=None):
         d, r = _labels(design, R)
-        y = d if self.target == "design" else (r if self.target == "report" else np.where(np.isfinite(d) & np.isfinite(r) & (d == r), d, np.nan))
+        y = d if self.target == "design" else r
         self.ens_ = self._ens(data, subj)
         self.ens_.step(y)
         return self
 
 
-class NetTwoHead(_NeuralBase):
-    """B4: a design-trained and a report-trained network; the prediction averages the two log-odds."""
-
-    def fit(self, data, cond, design, Q, R, subj, X=None):
-        d, r = _labels(design, R)
-        self.a_, self.b_ = self._ens(data, subj), self._ens(data, subj, seed=self.seed + 1)
-        self.a_.step(d)
-        self.b_.step(r)
-        return self
-
-    def predict_logit(self, data, return_windows=False):
-        return 0.5 * (self.a_.predict(data) + self.b_.predict(data))
-
-
 class NetCrowd(_NeuralBase):
-    """B8 with a network: the crowd layer of Rodrigues & Pereira (2018).  The network gives P(S | x); the design label
+    """Raykar et al. with a network: the crowd layer of Rodrigues & Pereira (2018).  The network gives P(S | x); the design label
     and the binarised report are two annotators with learnable sensitivity and specificity; network and annotator
     parameters are trained jointly by the marginal likelihood of the two labels."""
 
@@ -349,100 +335,6 @@ class NetCrowd(_NeuralBase):
 
         ens.step(None, loss_fn=loss_fn)
         return self
-
-
-class NetPosterior(_NeuralBase):
-    """A temporal network trained on a posterior computed without it: Dawid-Skene (B7), or TRIAD with the
-    feature-based detector as evidence (the two-stage use of TRIAD)."""
-
-    def __init__(self, source="triad", **kw):
-        super().__init__(**kw)
-        self.source = source
-
-    def fit(self, data, cond, design, Q, R, subj, X=None):
-        if self.source == "ds":
-            from .baselines import DawidSkene
-            m = DawidSkene(None)
-            m._fit_final = lambda *a, **k: None
-            m.fit(None, cond, design, Q, R, subj)
-            g = m.mu_
-        else:
-            from .model import TRIAD, _ScaledLR
-            m = TRIAD(_ScaledLR() if self.source == "triad" else None, tau=1.0 if self.source == "triad" else 0.0).fit(X, cond, design, Q, R, subj)
-            g = m.gamma_
-            self.triad_ = m
-        self.gamma_ = g
-        self.ens_ = self._ens(data, subj)
-        self.ens_.step(g)
-        return self
-
-
-class TriadNet(_NeuralBase):
-    """TRIAD with a temporal network as its physiological view (the estimator of the paper, end to end on raw signals).
-
-    The network ensemble *is* the physiological view: K participant-disjoint members are trained on the current
-    posterior; every `refresh` epochs their out-of-fold session log-odds (a member scores only participants it never
-    trained on: cross-fitting) are calibrated against the posterior by a one-dimensional logistic link (Challenge 2),
-    enter the E-step as the physiological likelihood ratio, and the M-step updates efficacies and report parameters in
-    closed form.  A refresh is accepted only while the posterior's expected disagreement with the reports stays within
-    delta of its best value (the report-validity constraint); the first rejected refresh restores the last feasible
-    posterior, which the members then finish training on.  The deployed detector is the ensemble itself.
-    """
-
-    def __init__(self, a=20.0, refresh=5, use_x=True, tau=1.0, delta=0.005, anchor=True, **kw):
-        super().__init__(**kw)
-        self.a, self.refresh, self.use_x, self.tau, self.delta, self.anchor = a, refresh, use_x, tau, delta, anchor
-
-    def fit(self, data, cond, design, Q, R, subj, X=None):
-        from sklearn.linear_model import LogisticRegression
-        from .model import TRIAD, fit_soft
-        cond, design, subj = np.asarray(cond), np.asarray(design), np.asarray(subj)
-        Q = np.asarray(Q, float)
-        Q = Q[:, None] if Q.ndim == 1 else Q
-        # design-and-report EM (closed forms) -> gamma*, the reference posterior
-        em = TRIAD(None, tau=0.0, pi_prior=self.a).fit(np.zeros((len(cond), 1)), cond, design, Q, R, subj)
-        sidx = em.sidx_
-        gamma = em.gamma_.copy()
-        self.gamma_cq_ = gamma.copy()
-        Ra = np.asarray(R, float) if R is not None else TRIAD._binarise(Q[:, 0], sidx)
-        ens = self._ens(data, subj)
-        best = TRIAD._flip_rate(gamma, Ra) if np.isfinite(Ra).any() else None
-        frozen = not self.use_x
-        self.history_, done = [], 0
-        while done < self.epochs:
-            n_ep = min(self.refresh, self.epochs - done)
-            ens.step(gamma, n_epochs=n_ep)
-            done += n_ep
-            if frozen or done >= self.epochs:
-                continue
-            d = ens.oof()
-            cal = fit_soft(LogisticRegression(C=1.0), d[:, None], gamma)
-            xterm = _safe_logit(cal.predict_proba(d[:, None])[:, 1]) - _safe_logit(gamma.mean())
-            em.pi_ = em._m_pi(gamma, cond)
-            em.alpha_, em.beta_, em.sigma_ = em._m_q(gamma, Q, sidx)
-            lg = _safe_logit(np.array([em.pi_[c] for c in cond])) + em._q_loglr(Q, sidx) + self.tau * xterm
-            new = 1.0 / (1.0 + np.exp(-lg))
-            eps = TRIAD._flip_rate(new, Ra) if best is not None else None
-            ok = (not self.anchor) or best is None or eps <= best + self.delta
-            self.history_.append(dict(epoch=done, eps_R=eps, accepted=bool(ok), slope=float(cal.coef_[0, 0])))
-            if ok:
-                gamma = new
-                best = min(best, eps) if best is not None else None
-            else:
-                frozen = True  # keep the last feasible posterior; the members finish training on it
-        self.ens_, self.gamma_ = ens, gamma
-        self.conds_ = list(np.unique(cond))
-        self.pi_ = {c: float(gamma[cond == c].mean()) for c in self.conds_}
-        self.eta_ = float(np.mean([h["slope"] for h in self.history_])) if self.history_ else 0.0
-        self.beta_ = float(np.ravel(em.beta_)[0]) if em.beta_ is not None else np.nan
-        self.sigma_ = float(np.ravel(em.sigma_)[0]) if em.sigma_ is not None else np.nan
-        self.eps_C_ = TRIAD._flip_rate(gamma, np.where(design >= 0, design, np.nan))
-        self.n_x_used_ = int(sum(h["accepted"] for h in self.history_))
-        return self
-
-    def report_flip_rate(self, R):
-        from .model import TRIAD
-        return TRIAD._flip_rate(self.gamma_, np.asarray(R, dtype=float))
 
 
 class TriadMarginalNet(_NeuralBase):

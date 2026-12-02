@@ -1,0 +1,16 @@
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{6}{c}{Within-participant held-out AUC} & \multicolumn{2}{c}{Same task, repetitions} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-9}
+ & \multicolumn{2}{c}{MP-HRC day~1} & \multicolumn{2}{c}{WESAD} & \multicolumn{2}{c}{MP-HRC days~1--2} & \multicolumn{2}{c}{MP-HRC day~2} \\
+Method & NASA (51) & SAM (35) & PANAS (10) & SAM (9) & NASA (52) & SAM (38) & \shortstack{NASA (41;\\566 pairs)} & \shortstack{SAM (34;\\248 pairs)} \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.701 & 0.737 & \textbf{0.825} & \underline{0.806} & 0.569 & \underline{0.718} & 0.496 & 0.480 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.686 & 0.687 & \underline{0.750} & 0.750 & \underline{0.629} & 0.612 & 0.515 & \underline{0.541} \\
+Confident learning~\cite{northcutt2021confident} & 0.687 & \textbf{0.748} & \textbf{0.825} & \underline{0.806} & 0.585 & 0.698 & 0.485 & 0.443 \\
+SimiFeat~\cite{zhu2022detecting} & 0.682 & 0.695 & \textbf{0.825} & \textbf{0.833} & 0.570 & 0.669 & 0.461 & 0.459 \\
+Raykar et al.~\cite{raykar2010learning} & \underline{0.702} & 0.737 & \textbf{0.825} & \underline{0.806} & 0.580 & 0.716 & 0.495 & 0.487 \\
+\textbf{\triad} & \textbf{0.711} & \underline{0.739} & \textbf{0.825} & \underline{0.806} & \textbf{0.695} & \textbf{0.750} & \textbf{0.620} & 0.460 \\
+\quad within-person readout & -- & -- & -- & -- & -- & -- & \underline{0.579} & \textbf{0.575} \\
+\bottomrule
+\end{tabular}

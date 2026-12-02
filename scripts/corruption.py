@@ -74,7 +74,7 @@ if __name__ == "__main__":
     ap.add_argument("--mode", default="flip", choices=["flip", "log"])
     ap.add_argument("--eps", nargs="+", type=float, default=[0.1, 0.2, 0.3])
     ap.add_argument("--family", default="lr")
-    ap.add_argument("--methods", nargs="+", default=["cond", "report", "twohead", "filter", "ds", "raykar", "triadem", "triad+cq", "triad"])
+    ap.add_argument("--methods", nargs="+", default=["cond", "report", "cl", "simifeat", "raykar", "itriad"])
     ap.add_argument("--n_jobs", type=int, default=16)
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()

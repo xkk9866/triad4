@@ -1,0 +1,23 @@
+\begin{tabular}{lccccccc}
+\toprule
+Method & \multicolumn{2}{c}{\mphrc day~1} & \wesad & \multicolumn{2}{c}{\sensecobot} & \multicolumn{2}{c}{\mphrc days~1--2} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
+ & $\rho$ & \aucA & $\rho$ & $\rho$ & \aucA & $\rho$ & \aucA \\
+Cohort / agreement $n$ & 400 & 221 & 75 & 105 & 45 & 806 & 388 \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.261 & 0.890 & 0.578 & 0.345 & 0.868 & 0.031 & 0.885 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.257 & 0.759 & 0.433 & 0.185 & 0.731 & 0.145 & 0.582 \\
+GCE~\cite{zhang2018generalized} & 0.197 & 0.738 & 0.420 & 0.254 & 0.718 & 0.112 & 0.585 \\
+SCE~\cite{wang2019symmetric} & 0.196 & 0.727 & 0.432 & 0.210 & 0.708 & 0.099 & 0.577 \\
+Forward correction~\cite{patrini2017making} & 0.199 & 0.737 & 0.425 & 0.208 & 0.700 & 0.114 & 0.579 \\
+Co-teaching~\cite{han2018coteaching} & 0.202 & 0.807 & 0.507 & 0.363 & 0.825 & 0.152 & 0.593 \\
+ANL-CE~\cite{ye2023active} & 0.157 & 0.754 & 0.395 & 0.294 & 0.777 & 0.111 & 0.577 \\
+CE$_\epsilon$+MAE~\cite{wang2024epsilon} & 0.188 & 0.723 & 0.423 & 0.211 & 0.704 & 0.110 & 0.586 \\
+JAL-CE~\cite{wang2025joint} & 0.189 & 0.755 & 0.376 & 0.267 & 0.745 & 0.099 & 0.571 \\
+Confident learning~\cite{northcutt2021confident} & 0.279 & \textbf{0.912} & 0.578 & \textbf{0.384} & \textbf{0.882} & 0.030 & \textbf{0.897} \\
+SimiFeat~\cite{zhu2022detecting} & 0.235 & 0.900 & 0.569 & 0.291 & 0.765 & 0.030 & 0.881 \\
+Raykar et al.~\cite{raykar2010learning} & 0.261 & 0.890 & \textbf{0.581} & 0.326 & 0.853 & 0.030 & 0.892 \\
+\midrule
+\textbf{\triad} & \textbf{0.300} & 0.894 & 0.578 & 0.322 & 0.851 & \textbf{0.259} & 0.782 \\
+\bottomrule
+\end{tabular}

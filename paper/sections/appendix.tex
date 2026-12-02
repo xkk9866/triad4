@@ -1,0 +1,193 @@
+\section{Theoretical Results and Proofs}
+\label{app:proofs}
+The following results specify when task efficacy, report disagreement and the ranking against a held-out questionnaire have a population interpretation. The accompanying proofs distinguish the assumptions used during training from those used when scoring a new session.
+\subsection{Population results}
+\begin{proposition}[Identifiability without a gold standard]\label{prop:ident}
+Assume (A1)--(A3), at least two conditions with $\pi_c\neq\pi_{c'}$, $\beta\neq 0$, $p(x\mid s{=}1)\neq p(x\mid s{=}0)$, and at least two sessions per participant. Then $(\{\pi_c\},\beta,\sigma^2,\{\alpha_i\},p(x\mid s))$ are identified up to the label swap $s\leftrightarrow 1-s$, which $\beta>0$ resolves.
+\end{proposition}
+Each condition supplies a population with its own state prevalence $\pi_c$. Under the proposition's assumptions, reports and physiology provide two conditionally independent measurements in each population. Variation in prevalence across populations is what permits latent-class estimation of measurement error without a gold standard~\cite{hui1980estimating}.
+
+For observational data, a candidate condition such as a deadline or recognised activity would need to shift state prevalence and satisfy the same measurement assumptions. Extending the binary model to ordered levels would require distinguishable condition mixtures and evidence that the reports and physiology separate those levels.
+
+\begin{proposition}[Attenuation of the AUC by label noise]\label{prop:atten}
+For a binary label $L$ and state $S$, consider a score $g(X)$ computed from wearable features $X$, with $g(X)\perp L\mid S$. The measured and latent-state AUCs satisfy
+\begin{equation}
+  \mathrm{AUC}_L(g)-\tfrac12 \;=\; \kappa\,\big(\aucS(g)-\tfrac12\big),\qquad
+  \kappa=\frac{p(1-p)(1-e_0-e_1)}{r_1(1-r_1)}.
+  \label{eq:atten}
+\end{equation}
+where $p=P(S=1)$ is state prevalence, $r_1=P(L=1)$ is the positive-label rate, $e_0=P(L=1\mid S=0)$ and $e_1=P(L=0\mid S=1)$ are the label's false-positive and false-negative rates, and $\kappa$ is their attenuation factor. The subscripts on AUC specify the reference used to evaluate $g$.
+\end{proposition}
+\begin{corollary}[Ceilings]\label{cor:ceiling}
+Under the premise of Proposition~\ref{prop:atten}, $\kappa$ has the sign of $1-e_0-e_1$. If $\kappa>0$, no score can exceed $\tfrac12+\tfrac12\kappa$ against $L$; if $\kappa\neq0$, an observed $\mathrm{AUC}_L$ implies $\aucS = \tfrac12+(\mathrm{AUC}_L-\tfrac12)/\kappa$. With estimated error rates, both serve as reference values under the binary model.
+\end{corollary}
+
+\begin{corollary}[When a held-out questionnaire ranks detectors as the state would]\label{cor:heldout}
+Let $V$ be a binary label with $\kappa_V>0$ and let $g_1,g_2$ be scores computed from the physiology $X$ of a participant who was not used to fit them. If $V\perp X\mid S$, then $\mathrm{AUC}_V(g_1)-\mathrm{AUC}_V(g_2)=\kappa_V\,[\aucS(g_1)-\aucS(g_2)]$: the ordering of detectors by AUC against $V$ is their ordering by AUC against the latent state. If $V$ and $X$ share error given $S$, the identity does not hold and the ordering can reverse.
+\end{corollary}
+Independence here concerns the reserved questionnaire and the test participant's physiology given the state. The detector receives no reports from that participant. Consequently, error shared by two questionnaires need not reach the detector, while error shared by the reserved questionnaire and physiology can change its measured rank (\autoref{sec:res:sensitivity}).
+
+\begin{proposition}[The report-validity constraint admits the state and excludes report-independent drift]\label{prop:anchor}
+Let $\gamma^\star=P(S{=}1\mid C,Q)$ and $\gamma^{+}=P(S{=}1\mid C,Q,X)$ be the exact posteriors, and let $D_R$ be the population version of \autoref{eq:constraint}. (i) $D_R(\gamma^{+})=D_R(\gamma^\star)$: incorporating the physiological view correctly does not change the expected disagreement with the report. (ii) Let $T=T(X)\in\{0,1\}$ be a partition of the physiology with $T\perp R$, $t=P(T{=}1)$ and $r_1=P(R{=}1)$. For the drifted posterior $\gamma_\lambda=(1-\lambda)\gamma^\star+\lambda T$ with drift weight $\lambda\in[0,1]$, $D_R(\gamma_\lambda)-D_R(\gamma^\star)=\lambda\,[D_R(T)-D_R(\gamma^\star)]$ with $D_R(T)\ge\min(r_1,1-r_1)$. Hence, \emph{provided the report is informative about the state, $D_R(\gamma^\star)<\min(r_1,1-r_1)$, and the confound is independent of the report}, the constraint bounds the admissible drift by $\lambda\le\delta/[\min(r_1,1-r_1)-D_R(\gamma^\star)]$.
+\end{proposition}
+Part~(i) is why the physiological likelihood ratio is calibrated and cross-fitted. Part~(ii) specifies when a partition that follows movement or posture exceeds the permitted disagreement with the reports.
+
+\begin{proposition}[Report calibration of within-condition physiology]\label{prop:eta}
+Fix a condition $c$, let $\ell(x)=\log p(x\mid S{=}1,c)-\log p(x\mid S{=}0,c)$ be the within-condition log-likelihood ratio and $e=\ell(X)-\mathbb E[\ell(X)\mid c]$ its centred value, and consider the population objective $L(b,\eta)=\mathbb E\log\big[\sigma(b+\eta e)\,\mathcal N(Q;\alpha+\beta,\sigma^2)+\sigma(-b-\eta e)\,\mathcal N(Q;\alpha,\sigma^2)\big]$ under the true report model, where $b$ is the log-odds intercept of the condition. (i) Under (A1) and (A2), $L$ is maximised at $\eta=1$ (with $b=\operatorname{logit}\pi_c+\mathbb E[\ell\mid c]$). (ii) If $e\perp(S,Q)\mid c$, $L$ is maximised at $\eta=0$ (with $b=\operatorname{logit}\pi_c$), and $\eta=0$ also maximises $L(\operatorname{logit}\pi_c,\cdot)$. (iii) If (A2) fails because $Q$ and $X$ share error, the maximiser weights physiology by how well it predicts the report, shared error included.
+\end{proposition}
+A valid within-condition measurement thus receives the weight Bayes' rule assigns it, and a pattern the reports do not corroborate, such as movement within a task, receives none. The deployed state head is fitted across conditions and centred within each, so part~(ii) applies to it directly and part~(i) to the extent that its centred score approximates the within-condition likelihood ratio; in both cases $\hat\eta$ is the weight the reports support for this score.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Assumptions of \triad, the results that use them, the consequence of a violation and the analysis that tests it.}
+\label{tab:assumptions}
+\Description{Rows give each measurement or sampling assumption, the theoretical result that needs it, the consequence of its violation, and where the paper investigates it. Direct effects of task on physiology are distinguished from shared error in the report and wearable.}
+\centering
+\begin{tabular}{@{}p{3.3cm}p{4.0cm}p{4.0cm}p{2.5cm}@{}}
+\toprule
+Assumption & Used by & Consequence if violated & Tested in \\
+\midrule
+(A1) $q\perp c\mid s$ (no demand characteristic) & posterior, Proposition~\ref{prop:ident}, efficacy $\hat\pi_c$ & reports inflated in designed stressors pull $\hat\pi_c$ toward the design & Raised reports, fixed state (Fig.~\ref{fig:sensitivity}a) \\
+(A2) $q\perp x\mid s$ (no shared error) & posterior, Proposition~\ref{prop:anchor}(ii), Proposition~\ref{prop:eta} & physiology weighted for predicting report error & Shared training error (Fig.~\ref{fig:sensitivity}b) \\
+(A3) $x\perp c\mid s$ (no task-specific physiology) & posterior only; not used by the detector & detectors learn the task; drift toward task partitions & \autoref{sec:res:sensitivity}(c), \autoref{sec:res:failure} \\
+$V\perp x\mid s$ (held-out questionnaire) & Corollary~\ref{cor:heldout} & held-out ranking no longer the state ranking & Shared test error (Fig.~\ref{fig:sensitivity}d) \\
+Report informative, confound $\perp$ report & Proposition~\ref{prop:anchor}(ii) & constraint no longer excludes the confound & \autoref{sec:res:ablation} \\
+Relevance: $\pi_c\neq\pi_{c'}$ & Proposition~\ref{prop:ident} & efficacies not identified; posterior is the prior updated by the report & CogLoad (\autoref{sec:res:consistency}), \autoref{sec:disc:use} \\
+Sessions per condition $\gg a$ & efficacy $\hat\pi_c$ & a failed condition's $\hat\pi_c$ stays near its intent & LOADX (\autoref{sec:res:consistency}), \autoref{sec:disc:use} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\FloatBarrier
+\subsection{Proposition~\ref{prop:ident} (identifiability)}
+\begin{proof}[Proof sketch]
+Under (A1)--(A3), $c$, $q$ and $x$ are conditionally independent given $s$, so for participant $i$ the joint law of a session is $p_i(c,q,x)=p(c)\sum_{s\in\{0,1\}} p(s\mid c)\,f^{(i)}_s(q)\,g_s(x)$ with $f^{(i)}_s(q)=\mathcal N(q;\alpha_i+\beta s,\sigma^2)$ and $g_s=p(x\mid s)$. Conditional on $c$, $(q,x)$ is a two-component mixture with weights $(\pi_c,1-\pi_c)$ whose components do not depend on $c$. A two-component mixture of two conditionally independent variables is not identified in general~\cite{hall2003nonparametric}; the instrument supplies a third. Because $c$ takes at least two values with $\pi_c\neq\pi_{c'}$, $(c,q,x)$ is a two-component mixture of three conditionally independent variables, and by the finite-mixture identifiability theorem of \citet{hall2003nonparametric} (a consequence of Kruskal's theorem on three-way arrays; see \citet{hu2008identification} for the instrumental-variable formulation with a misclassified binary latent variable) the weights and components are identified up to the relabelling $s\leftrightarrow 1-s$ provided $f^{(i)}_1\neq f^{(i)}_0$ ($\beta\neq0$) and $g_1\neq g_0$. Since $g_s$ and $(\beta,\sigma)$ are shared across participants, pooling identifies them jointly; $\alpha_i$ is the location of participant $i$'s $s{=}0$ component, which requires at least two sessions per participant. The convention $\beta>0$ resolves the relabelling.
+\end{proof}
+The argument is nonparametric in $g_s$; the Gaussian form of the report likelihood is a convenience for the M-step. If (A3) fails, the physiological component differs by condition and the argument applies to the design-and-report part alone, which is identified under the Gaussian report model because, within each condition, $q$ is a two-component Gaussian mixture with condition-specific weights and shared components.
+
+\subsection{Proposition~\ref{prop:atten} and Corollary~\ref{cor:ceiling} (attenuation)}
+\begin{proof}
+Write $p_1,p_0$ for $p(x\mid S{=}1),p(x\mid S{=}0)$ and $A=\aucS(g)$, assuming continuous scores. By Bayes' rule and $g\perp L\mid S$, $p(x\mid L{=}1)=a\,p_1+(1-a)\,p_0$ and $p(x\mid L{=}0)=b\,p_1+(1-b)\,p_0$ with $a=p(1-e_1)/r_1$ and $b=p\,e_1/(1-r_1)$. Conditioning on the components of $X^+\sim p(x\mid L{=}1)$ and $X^-\sim p(x\mid L{=}0)$,
+$\mathrm{AUC}_L(g)=ab\cdot\tfrac12+a(1-b)A+(1-a)b(1-A)+(1-a)(1-b)\cdot\tfrac12$, so $\mathrm{AUC}_L(g)-\tfrac12=(a-b)(A-\tfrac12)$, and $a-b=p\,[(1-e_1)-r_1]/[r_1(1-r_1)]=p(1-p)(1-e_0-e_1)/[r_1(1-r_1)]=\kappa$, whose sign is that of $1-e_0-e_1$ for $0<p<1$. For $\kappa>0$ the ceiling follows from $A\le1$; for $\kappa\neq0$ the identity can be inverted. For $\kappa<0$ the label is anti-informative and the inequality reverses.
+\end{proof}
+The identity is the binary-latent-state, asymmetric-noise form of the affine relation between corrupted-label and clean-label AUC~\cite{menon2015learning,blanchard2016classification}. In our tables the rates of a label $\ell$ are read off the fitted posterior: $e_1=\sum\gamma(1-\ell)/\sum\gamma$, $e_0=\sum(1-\gamma)\ell/\sum(1-\gamma)$, $p=\bar\gamma$.
+
+\subsection{Corollary~\ref{cor:heldout} (held-out questionnaires)}
+\begin{proof}
+Let participant $i$ be evaluated by detectors $g_1,g_2$ fitted to other participants. Participants are independent, so $g_1,g_2$ are fixed functions with respect to participant $i$'s data $(S,X,V,Q)$. If $V\perp X\mid S$, then $g_k(X)\perp V\mid S$ for $k=1,2$, and Proposition~\ref{prop:atten} applies to both with the same $\kappa_V$, which depends only on the joint law of $(V,S)$. Subtracting the two identities gives the claim; $\kappa_V>0$ preserves the order. The participant's training questionnaire $Q$ does not appear: correlation between $V$ and $Q$, whether from shared response style or overlapping content, does not affect detectors that never saw participant $i$'s $Q$. If instead $V$ and $X$ share error given $S$, $g_k(X)$ and $V$ are dependent given $S$, the mixture representation of $p(g\mid V)$ in the proof of Proposition~\ref{prop:atten} fails, and the difference in $\mathrm{AUC}_V$ includes a term that depends on how much of the shared error each score captures.
+\end{proof}
+Because the report split is computed against the participant's own median, the premise is required for the vector of a participant's sessions; it holds when each session's $V$ is independent of all of that participant's physiology given their states.
+
+\subsection{Proxy supervision}
+\begin{proposition}[Proxy supervision]\label{prop:proxy}
+Let $C$ and $R$ be two noisy labels of $S$ with symmetric flip rates $\eps_C<\eps_R<\tfrac12$, conditionally independent of $X$ given $S$. (i) The dominant term of the excess-risk bound against $S$ of empirical risk minimisation with the unbiased surrogate of \citet{natarajan2013learning} is smaller for $C$ than for $R$ by the factor $(1-2\eps_R)/(1-2\eps_C)$. This orders upper bounds, not the AUCs of two trained detectors. (ii) For any two scores of $X$, the ordering by AUC against $S$ is the ordering by AUC against $R$ (Proposition~\ref{prop:atten}, $\kappa_R>0$). (iii) The Bayes posterior $P(S{=}1\mid C,R)$, thresholded at $\tfrac12$, disagrees with $S$ at a rate at most $\min(\eps_C,\eps_R)$.
+\end{proposition}
+\begin{proof}
+(i) Under symmetric class-conditional noise with rate $\eps<\tfrac12$, empirical risk minimisation with the unbiased surrogate $\tilde\ell$ of an $L$-Lipschitz loss satisfies an excess-risk bound against the clean distribution whose dominant term is proportional to the Lipschitz constant of $\tilde\ell$, at most $2L/(1-2\eps)$~\cite[Theorem~3]{natarajan2013learning}. At equal $n$, function class and confidence, the term for $C$ is that for $R$ times $(1-2\eps_R)/(1-2\eps_C)<1$; a smaller upper bound does not imply a smaller risk, so (i) does not order two trained detectors. (ii) Both scores are functions of $X$ and $R\perp X\mid S$, so Proposition~\ref{prop:atten} applies to each with the same $\kappa_R=p(1-p)(1-2\eps_R)/[r_1(1-r_1)]>0$, and subtracting the two identities preserves their ordering in $\aucS$. (iii) $\mathbb 1[P(S{=}1\mid C,R)>\tfrac12]$ is the Bayes classifier for $S$ given $(C,R)$; the functions $C$ and $R$ have errors $\eps_C$ and $\eps_R$.
+\end{proof}
+
+\subsection{Proposition~\ref{prop:anchor} (report-validity constraint)}
+\begin{proof}
+For binary $R$, $\gamma(1-R)+(1-\gamma)R=R+\gamma(1-2R)$, so $D_R(\gamma)=\mathbb E[R]+\mathbb E[\gamma\,w]$ with $w=1-2R$, which is measurable with respect to the design-and-report data $\mathcal D$. (i) Under the model, $\gamma^{+}_{ij}$ is a function of $(c_{ij},q_{ij},x_{ij})$, and $\mathbb E[\gamma^{+}_{ij}\mid\mathcal D]=\mathbb E[\gamma^{+}_{ij}\mid c_{ij},q_{ij}]=\gamma^\star_{ij}$ by the tower property. Hence $\mathbb E[\gamma^{+}_{ij}w_{ij}]=\mathbb E[\gamma^\star_{ij}w_{ij}]$ and $D_R(\gamma^{+})=D_R(\gamma^\star)$. (ii) Linearity gives $D_R(\gamma_\lambda)=(1-\lambda)D_R(\gamma^\star)+\lambda D_R(T)$. For $T\perp R$, $D_R(T)=r_1+t(1-2r_1)$, which is affine in $t\in[0,1]$ and minimised at an end-point, $\min(r_1,1-r_1)$. Requiring $D_R(\gamma_\lambda)\le D_R(\gamma^\star)+\delta$ gives the bound when $D_R(\gamma^\star)<\min(r_1,1-r_1)$. If $T$ depends on $R$, $D_R(T)$ can fall below $D_R(\gamma^\star)$ and the constraint admits the drift; if $D_R(\gamma^\star)\ge\min(r_1,1-r_1)$, the report carries no usable information and the bound is void.
+\end{proof}
+The algorithm uses the finite-sample analogue over training sessions with a defined report split and takes as reference the smallest value attained by any accepted posterior; under (i) the two coincide in population. The $\lambda$ of part (ii) is a mixture weight on the probability scale, whereas the algorithm's drift is a sequence of updates on the log-odds scale, so the bound describes the direction the constraint rules out rather than a sharp constant.
+
+\subsection{Proposition~\ref{prop:eta} (report calibration)}
+\begin{proof}
+Within condition $c$, write $N_s(q)=\mathcal N(q;\alpha+\beta s,\sigma^2)$ and $h_{b,\eta}(q\mid x)=\sigma(b+\eta e)N_1(q)+\sigma(-b-\eta e)N_0(q)$, a conditional density of $Q$ given $X$. For any such family, $L(b,\eta)=\mathbb E\log h_{b,\eta}(Q\mid X)\le\mathbb E\log p(Q\mid X)$ by Gibbs' inequality, with equality if and only if $h_{b,\eta}(\cdot\mid X)=p(\cdot\mid X)$ almost surely. (i) Under (A1) and (A2), $p(q\mid x)=\sum_s P(s\mid x)N_s(q)$ with $P(S{=}1\mid x)=\sigma(\operatorname{logit}\pi_c+\ell(x))=\sigma(\operatorname{logit}\pi_c+\mathbb E[\ell\mid c]+e)$, which is $h_{b,1}$ with $b=\operatorname{logit}\pi_c+\mathbb E[\ell\mid c]$; this pair attains the bound. (ii) If $e\perp(S,Q)$, then $p(q\mid x)=p(q)=\pi_cN_1(q)+(1-\pi_c)N_0(q)=h_{\operatorname{logit}\pi_c,0}$, which attains the bound, and for fixed $b=\operatorname{logit}\pi_c$ the value $\eta=0$ attains it as well. (iii) If $Q$ depends on $X$ given $S$, $p(q\mid x)$ is not of the form $\sum_s P(s\mid x)N_s(q)$; the maximiser is the projection of $p(\cdot\mid x)$ onto the family in Kullback--Leibler divergence, which increases $\eta$ for any $e$ that predicts $Q$, whether through $S$ or through the shared error.
+\end{proof}
+
+\section{Implementation Details}
+\label{app:impl}
+\paragraph{Features.} For MultiPhysio-HRC we use the authors' released 60-second feature files, dropping features constant or missing in more than 30\% of windows (253 retained). For WESAD we compute 37 features from the 700-Hz chest signals in 60-second windows with 30-second steps: heart-rate variability (mean RR interval; standard deviation of normal-to-normal intervals, SDNN; root mean square of successive differences, RMSSD; share of successive differences above 50 ms, pNN50; ratio of low- to high-frequency power, LF/HF), electrodermal activity (tonic level, slope, number and amplitude of skin-conductance responses), respiration rate and amplitude, EMG root mean square, temperature mean and slope, and accelerometer statistics. For SenseCobot we compute 65 features with NeuroKit2~\cite{makowski2021neurokit2} from the ECG, GSR, wrist EDA, temperature and acceleration and the facial-expression channels of the AFFDEX software. Session features are window means. Every feature is $z$-scored within participant over that participant's windows; the rest-referenced variant subtracts the mean of the participant's resting-condition windows (MultiPhysio-HRC rest, WESAD baseline, SenseCobot video baseline) instead of the mean of all windows.
+
+\paragraph{Classifiers.} Logistic regression uses standardised inputs and an $\ell_2$ penalty with $C=0.1$. Gradient boosting uses scikit-learn's histogram-based implementation with depth~3, 200 rounds and learning rate 0.05. Random forest: 300 trees, minimum leaf size~2. MLP baselines: two hidden layers of 64 units, dropout 0.2, Adam ($10^{-3}$, weight decay $10^{-3}$), 200 epochs; GCE with $q=0.7$; forward correction with the flip rate estimated from design--report disagreement; co-teaching with a forget rate ramping to $2\hat\eps$. Soft labels are handled by duplicating each training row with weights $(\gamma,1-\gamma)$. Probabilities are clipped to $[10^{-4},1-10^{-4}]$ before taking log-odds.
+
+\paragraph{Baselines published 2022--2025.} Each uses its authors' hyper-parameters for their closest benchmark, written out for two classes. The three losses train the MLP above: ANL-CE~\cite{ye2023active} $\alpha\,\mathrm{NCE}+\beta\,\mathrm{NNCE}$ with $\alpha=\beta=1$, $p_{\min}=10^{-7}$ and an $\ell_1$ penalty of $10^{-6}$ (MNIST setting); CE$_\epsilon$+MAE~\cite{wang2024epsilon} with $m=10^4$, $\alpha=0.5$, $\beta=1$ (real-world-noise setting); JAL-CE~\cite{wang2025joint} $\alpha\,\mathrm{NCE}+\beta\,\mathrm{AMSE}$ with $a=30$, $\alpha=\beta=1$ (CIFAR-10 setting). SimiFeat~\cite{zhu2022detecting} uses its voting rule with $k=10$ cosine nearest neighbours on standardised features and $M=21$ rounds, each perturbing the features with Gaussian noise of 0.1 standard deviations in place of image augmentation, and retrains the family's classifier on the sessions it does not flag.
+
+\paragraph{Temporal networks.} Inputs are 60-second windows of the raw channels resampled to 64~Hz and $z$-scored per participant and channel without labels (MultiPhysio-HRC 4 channels, WESAD 8, SenseCobot 6), with 30-second hops. The residual network has a convolutional stem (32 filters, kernel 15, stride 2) and four residual blocks (kernel 9, stride 2, up to 128 channels) followed by global average pooling. The CNN--BiGRU replaces the last block by a bidirectional GRU of 64 units per direction. The convolutional Transformer embeds patches of eight steps into 128 dimensions and applies two encoder layers with four heads. Each method is an ensemble of three participant-disjoint members trained for 20 epochs with AdamW (learning rate $2\times10^{-3}$, weight decay $10^{-2}$, one-cycle schedule), batch size 256, amplitude scaling and additive noise as augmentation, and mixed precision. Session scores are means of window log-odds.
+
+\paragraph{\triad.} The design-and-report EM stops when the mean absolute change of $\gamma$ falls below $10^{-4}$ (at most 50 sweeps). The Beta prior on $\pi_c$ is centred at 0.85, 0.15 and 0.5 for stressor, calm and no-intent conditions with $a=20$ pseudo-sessions; $\pi_c$ is clipped to $[0.02,0.98]$. $\hat\eta$ is found by bounded scalar optimisation on $[0,3]$. With tree ensembles, the state head and the stressor-versus-calm factor of the condition head are the baselines' tree ensembles, and the other factors stay logistic because they separate conditions with a few dozen sessions each, for which trees give no calibrated probabilities; with a temporal network, one encoder carries the state head and the three factors of the condition head. Stochastic learners use seeds 0--2.
+
+\section{Known-State Studies and Pooled Tests}
+\label{app:known}
+
+\begin{figure}[!htbp]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig_semi.pdf}
+  \caption{Which training method best recovers a known state? Each row compares six methods on the same semi-synthetic data using leave-one-subject-out AUC, averaged over three replicates with logistic regression. (a)~One stressor has efficacy $\pi_f$. (b)~Design labels flip at random with probability $\eps_C$. (c)~A state signature of $\delta$ standard deviations is added to a random fifth of the real physiological features. $\eps_R$ denotes report noise. The right column gives \triad minus the strongest baseline. \triad leads in all failed-stressor and injection settings and two of the six random-flip settings.}
+  \Description{Three dot-strip panels, one row per cell of each generator, with the AUC of six methods on a common horizontal axis and a right-hand column giving TRIAD's lead over the best baseline. In the four failed-stressor cells and the eight injection cells the large purple TRIAD circle is the rightmost point, with leads of 0.002 to 0.053. In the six random-flip cells it is rightmost in two and within 0.003 to 0.047 of confident learning or SimiFeat in the other four. Report-only training is the leftmost point in most rows.}
+  \label{fig:semi}
+\end{figure}
+
+\paragraph{Semi-synthetic generators.} Both generators keep the physiology and participants of MultiPhysio-HRC day~1. The teacher generator samples $S$ from a classifier fitted to the real design, with design labels flipped at random ($\eps_C\in\{0.05,0.15,0.30\}$) or produced by six synthetic conditions of efficacy $(0.9,0.85,\pi_{\text{fail}}\mid 0.1,0.12,0.15)$, $\pi_{\text{fail}}\in\{0.5,0.3\}$; because it defines the state through a classifier fitted to the design, (A3) holds by construction. The injection generator keeps the real conditions and their task physiology, draws $S$ from the efficacy of each real condition (stressors 0.85, the Tower of Hanoi $\pi_{\text{fail}}$, calm 0.10) and adds a state signature of $\delta\in\{0.25,0.5\}$ standard deviations to a random fifth of the features. Reports are $q=\alpha_i+\beta S+\mathcal N(0,1)$ with $\alpha_i\sim\mathcal N(0,3^2)$ and $\beta$ set for a report flip rate $\eps_R\in\{0.20,0.35\}$. Every cell is averaged over three replicates with independent draws.
+
+\paragraph{Violated assumptions.} The sensitivity cells use the structured teacher generator with $\pi_{\text{fail}}=0.3$ and common random numbers within each of three replicates. We record the detector's and the posterior's AUC against $S$, the estimated efficacy of the failed stressor, and the AUC against a held-out questionnaire $V=\alpha'_i+\beta'S+\mathcal N(0,1)$. (a)~Demand characteristic: $q\leftarrow q+\lambda\beta d_c$ with $\lambda\in\{0,0.25,0.5,1\}$, so that designed stressors raise the report by up to the full state effect without changing the state. (b)~Correlated report and physiological error: the report noise becomes $\rho u+\sqrt{1-\rho^2}\,\mathcal N(0,1)$ with $\rho\in\{0,0.25,0.5,0.75\}$, where $u$ is a physiological component orthogonal to the teacher direction and residualised on $S$. (c)~Task-specific physiology: the sessions of the failed stressor are shifted by $\omega\in\{0,0.5,1,2\}$ standard deviations on a random fifth of the features, independently of $S$. (d)~A held-out questionnaire that shares physiological error: as (b), with $V$ receiving the same component $u$.
+
+\paragraph{Pooled tests.} We specified the two participant-weighted pools after inspecting the per-design estimates. The non-inferiority pool includes the six sound designs with informative task labels. It excludes WESAD (all methods at ceiling), CogLoad (condition-only logistic regression at chance) and the full industrial protocol (the task label misses the state). The held-out pool includes the sound designs with a separate convergent instrument. Intervals use participant bootstrap resampling and Bonferroni correction over the compared baselines.
+
+\paragraph{How well does the pooled estimate describe a single protocol?} At a non-inferiority margin of 0.02, partial pooling supports all six protocols on the design axis even at the upper heterogeneity estimate. On the report axis, four meet the margin at that bound and all six at the point estimate. The random-effects prediction was less precise on the report axis than on the design axis~\cite{higgins2009reevaluation}. When each protocol was held out in turn, the prediction interval covered four of six estimates on each axis.
+
+\FloatBarrier
+\section{Construct Comparisons and Design-Intent Inversions}
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{By construct (logistic regression, LOSO): AUROC against the training construct (state anxiety; report axis of MultiPhysio-HRC day~1 and days~1--2 and WESAD) and each convergent held-out construct (number of views in parentheses), and the within-participant partial Spearman correlation $\rho$ of the score with physical demand given the training construct (closer to zero is better). Bold/underlined: best/second best; $^{\dagger}$: \triad significantly above the best baseline. D and F denote MultiPhysio-HRC day~1 and its full protocol, W denotes WESAD and S denotes SenseCobot. The two industrial protocol estimates share participants.}
+\label{tab:constructs}
+\Description{Columns separate anxiety, workload, arousal, negative affect and residual association with physical demand. Higher questionnaire AUC indicates closer ranking agreement; a physical-demand correlation nearer zero indicates less dependence on a competing explanation.}
+\centering
+
+\input{tables/constructs}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{1.5pt}
+\caption{Design-intent inversion test (logistic regression): one condition's intent is inverted at a time, every method is retrained, and its AUROC against the \emph{original} design is averaged over the inverted conditions (mean) and taken at the most damaging one (worst). Bold/underlined: best/second best; $^{\dagger}$: \triad significantly above the best baseline. The header counts the conditions inverted one at a time in each corpus.}
+\label{tab:flip}
+\Description{For each dataset, one task's intended label is inverted at a time. The table reports mean and worst performance against the original coding. Rows compare how training methods respond to a systematic error affecting a whole task.}
+\centering
+
+\input{tables/flip}
+\end{table}
+
+\FloatBarrier
+\section{Temporal Networks and Model Components}
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{1.5pt}
+\caption{Temporal networks on raw 60-second windows, trained with condition-only, report-only and Raykar et al.\ labels and with \triad, next to logistic regression on window features; metrics as in \autoref{tab:main}, networks as the mean of three seeds (standard deviation at most 0.10). Top: designs with informative task labels. Bottom: the full MultiPhysio-HRC protocol, with AUROC against the two held-out questionnaires. Marks as in \autoref{tab:main}, within each model block.}
+\label{tab:temporal}
+\Description{Rows group methods by temporal architecture or feature-based logistic regression. The two panels distinguish the established protocols from the full industrial protocol. Reading down an architecture block shows what changes when supervision changes while the signal representation stays fixed.}
+\centering
+
+\input{tables/temporal}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\ContinuedFloat
+\caption[]{Temporal networks on raw 60-second windows (continued): the full MultiPhysio-HRC protocol.}
+\Description{Continuation of Table 12, showing the full industrial protocol for the same model families and training labels.}
+\centering
+
+\input{tables/temporal_failed}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Ablations (logistic regression, LOSO), in the metrics of \autoref{tab:main} against both labels. The last column of the self-report panel gives the full model and $\eta=0$ AUROCs and their paired difference. The full-model value matches \autoref{tab:failed}. In the variant rows, instrument marginalisation is replaced by a single soft-label classifier, and the constraint by 16 unconstrained sweeps.}
+\label{tab:ablation}
+\Description{Rows remove individual model components and columns separate task and self-report endpoints. On both industrial days together, anxiety self-report AUC is 0.670 for full TRIAD and 0.642 with the within-task physiological component disabled, a paired difference of 0.028.}
+\centering
+
+\input{tables/ablation_design}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\ContinuedFloat
+\caption[]{Ablations (continued): self-report endpoints.}
+\Description{Continuation of Table 13, showing the same component ablations against self-reports.}
+\centering
+
+\input{tables/ablation_reports}
+\end{table}

@@ -1,0 +1,34 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & \multicolumn{4}{c}{Sound designs} & \multicolumn{2}{c}{Design label misses the state} & \\
+\cmidrule(lr){2-5} \cmidrule(lr){6-7}
+Method & \multicolumn{2}{c}{\mphrc day~1} & \multicolumn{2}{c}{\wesad} & \multicolumn{2}{c}{\mphrc days~1--2} & Avg. \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5} \cmidrule(lr){6-7}
+ & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} & \shortstack{PANAS\\NA} & \shortstack{SAM\\arousal} & \shortstack{NASA-\\TLX} & \shortstack{SAM\\arousal} & \\
+Labelled sessions & 372 & 222 & 48 & 40 & 721 & 408 & -- \\
+\midrule
+\multicolumn{8}{l}{\emph{Logistic regression}} \\
+Condition-only~\cite{schmidt2018wesad} & 0.676 & 0.750 & \textbf{0.868} & 0.818 & 0.542 & 0.596 & 0.708 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.673 & 0.675 & \underline{0.797} & 0.811 & \underline{0.616} & \underline{0.638} & 0.701 \\
+Confident learning~\cite{northcutt2021confident} & \underline{0.688} & \underline{0.763} & \textbf{0.868} & 0.818 & 0.551 & 0.596 & \underline{0.714} \\
+SimiFeat~\cite{zhu2022detecting} & 0.676 & 0.746 & \textbf{0.868} & \textbf{0.826} & 0.542 & 0.570 & 0.705 \\
+Raykar et al.~\cite{raykar2010learning} & 0.676 & 0.749 & \textbf{0.868} & 0.818 & 0.542 & 0.597 & 0.708 \\
+\textbf{\triad} & \textbf{0.702} & \textbf{0.780} & \textbf{0.868} & \underline{0.821} & \textbf{0.682}$^{\dagger}$ & \textbf{0.720}$^{\dagger}$ & \textbf{0.762} \\
+\midrule
+\multicolumn{8}{l}{\emph{Gradient-boosted trees}} \\
+Condition-only~\cite{schmidt2018wesad} & \underline{0.722} & 0.737 & 0.793 & \underline{0.833} & 0.469 & 0.525 & 0.680 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.650 & 0.673 & 0.797 & 0.795 & \underline{0.648} & \underline{0.649} & \underline{0.702} \\
+Confident learning~\cite{northcutt2021confident} & 0.721 & 0.746 & \underline{0.800} & \textbf{0.840} & 0.458 & 0.520 & 0.681 \\
+SimiFeat~\cite{zhu2022detecting} & 0.690 & 0.724 & \textbf{0.813} & 0.831 & 0.475 & 0.514 & 0.674 \\
+Raykar et al.~\cite{raykar2010learning} & \textbf{0.723} & \underline{0.747} & 0.771 & 0.798 & 0.475 & 0.531 & 0.674 \\
+\textbf{\triad} & 0.716 & \textbf{0.777} & 0.791 & 0.816 & \textbf{0.695} & \textbf{0.740}$^{\dagger}$ & \textbf{0.756} \\
+\midrule
+\multicolumn{8}{l}{\emph{Random forest}} \\
+Condition-only~\cite{schmidt2018wesad} & \underline{0.721} & 0.726 & \underline{0.816} & \textbf{0.846} & 0.446 & 0.491 & 0.674 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.660 & 0.712 & 0.770 & 0.795 & \underline{0.644} & \underline{0.652} & \underline{0.705} \\
+Confident learning~\cite{northcutt2021confident} & 0.709 & \underline{0.729} & \underline{0.816} & \textbf{0.846} & 0.440 & 0.490 & 0.672 \\
+SimiFeat~\cite{zhu2022detecting} & 0.707 & 0.715 & \textbf{0.819} & \underline{0.839} & 0.443 & 0.481 & 0.667 \\
+Raykar et al.~\cite{raykar2010learning} & 0.679 & 0.714 & 0.747 & 0.809 & 0.638 & 0.644 & \underline{0.705} \\
+\textbf{\triad} & \textbf{0.730} & \textbf{0.750} & 0.808 & 0.833 & \textbf{0.660} & \textbf{0.715} & \textbf{0.749} \\
+\bottomrule
+\end{tabular}

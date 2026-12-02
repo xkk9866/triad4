@@ -1,0 +1,15 @@
+\begin{tabular}{lcccccccccc}
+\toprule
+ & Sound & \multicolumn{4}{c}{Full MultiPhysio-HRC protocol} & Rest-only & \multicolumn{2}{c}{LOADX, task vs.\ rest} & \multicolumn{2}{c}{Same task} \\
+ & designs & \multicolumn{2}{c}{coded as load} & \multicolumn{2}{c}{no intent} & reference & \aucG & phys. & \multicolumn{2}{c}{repetitions} \\
+\cmidrule(lr){3-6}\cmidrule(lr){8-9}\cmidrule(lr){10-11}
+Method & (12) & NASA & SAM & NASA & SAM & (6) & & & NASA & SAM \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.776 & 0.542 & 0.596 & 0.586 & 0.631 & 0.673 & 0.548 & 0.632 & 0.496 & 0.480 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.734 & \underline{0.616} & \underline{0.638} & 0.616 & 0.638 & \underline{0.683} & \underline{0.651} & \textbf{0.219} & \underline{0.515} & \underline{0.541} \\
+Confident learning~\cite{northcutt2021confident} & \underline{0.779} & 0.551 & 0.596 & 0.612 & 0.641 & 0.664 & 0.580 & 0.637 & 0.485 & 0.443 \\
+SimiFeat~\cite{zhu2022detecting} & 0.771 & 0.542 & 0.570 & 0.579 & 0.594 & 0.675 & 0.548 & 0.631 & 0.461 & 0.459 \\
+Raykar et al.~\cite{raykar2010learning} & 0.758 & 0.542 & 0.597 & \underline{0.644} & \underline{0.694} & 0.673 & 0.636 & 0.474 & 0.495 & 0.487 \\
+\textbf{\triad} & \textbf{0.783} & \textbf{0.682} & \textbf{0.720} & \textbf{0.704} & \textbf{0.719} & \textbf{0.721} & \textbf{0.653} & \underline{0.371} & \textbf{0.579} & \textbf{0.575} \\
+\bottomrule
+\end{tabular}

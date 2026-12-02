@@ -1,0 +1,15 @@
+\begin{tabular}{lccccccc}
+\toprule
+ & Training & \multicolumn{4}{c}{Held-out, convergent (AUROC)} & \multicolumn{2}{c}{Physical demand, $\rho$} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-8}
+Method & anxiety (3) & workload (2) & arousal (3) & neg.\ affect (1) & mean (6) & MP-HRC full & SenseCobot \\
+Protocol coverage & D, F, W & D, F & D, F, W & W & D, F, W & F & S \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.645 & 0.609 & 0.721 & \textbf{0.868} & 0.708 & +0.440 & \underline{+0.381} \\
+Report-only~\cite{bussolan2025multiphysio} & 0.630 & \underline{0.644} & 0.708 & \underline{0.797} & 0.701 & \textbf{$-$0.048} & \textbf{+0.202} \\
+Confident learning~\cite{northcutt2021confident} & \underline{0.647} & 0.620 & \underline{0.726} & \textbf{0.868} & \underline{0.714} & +0.431 & +0.455 \\
+SimiFeat~\cite{zhu2022detecting} & 0.636 & 0.609 & 0.714 & \textbf{0.868} & 0.705 & +0.410 & +0.395 \\
+Raykar et al.~\cite{raykar2010learning} & 0.645 & 0.609 & 0.722 & \textbf{0.868} & 0.708 & +0.438 & +0.397 \\
+\textbf{\triad} & \textbf{0.708} & \textbf{0.692}$^{\dagger}$ & \textbf{0.774}$^{\dagger}$ & \textbf{0.868} & \textbf{0.762}$^{\dagger}$ & \underline{+0.059} & +0.460 \\
+\bottomrule
+\end{tabular}

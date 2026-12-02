@@ -1,12 +1,14 @@
-"""Analyses of the revision that are not LOSO benchmarks (seed 0).
+"""Analyses of the paper that are not LOSO benchmarks.
 
   1. Variance decomposition of the primary report: participant, condition and residual shares (what a trait covariate
      could at most explain is the participant share).
   2. The paired comparison of the Introduction (Tower of Hanoi vs. rest on MultiPhysio-HRC).
   3. Efficacy of every condition with participant-bootstrap 95% intervals (the manipulation check TRIAD returns).
-  4. Held-out ranking fidelity in the sensitivity analysis: Kendall tau between AUC_V and AUC_S across methods.
+  4. Held-out ranking fidelity in the sensitivity analysis: Kendall tau between AUC_V and AUC_S across the published
+     methods and TRIAD (replicate means of every cell).
 
-    python scripts/revision_extras.py   -> results/revision_extras.json
+    python scripts/revision_extras.py              -> results/revision_extras.json
+    python scripts/revision_extras.py fidelity     -> recompute entry 4 only
 """
 import json
 import os
@@ -15,6 +17,7 @@ import warnings
 
 warnings.filterwarnings("ignore")
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+sys.path.insert(0, os.path.dirname(__file__))
 import numpy as np
 from joblib import Parallel, delayed
 from scipy.stats import kendalltau, ttest_rel
@@ -80,11 +83,12 @@ def efficacy_intervals(ds, B=200, n_jobs=28):
 
 
 def ranking_fidelity():
-    f = os.path.join(ROOT, "results", "revision_sensitivity_s0.json")
-    rows = json.load(open(f))
+    import replicates
+    rows = replicates.load("revision_sensitivity")
     cells = {}
+    pub = {"cond", "report", "cl", "simifeat", "raykar", "itriad"}  # published methods, TRIAD
     for r in rows:
-        if r["method"] != "triadem":  # the first-submission detector is an ablation, not a compared method
+        if r["method"] in pub:
             cells.setdefault((r["kind"], r["eps_R"], r["level"]), []).append(r)
     out = {}
     for k, rs in cells.items():
@@ -94,6 +98,13 @@ def ranking_fidelity():
 
 
 if __name__ == "__main__":
+    fn = os.path.join(ROOT, "results", "revision_extras.json")
+    if sys.argv[1:] == ["fidelity"]:
+        res = json.load(open(fn))
+        res["fidelity"] = ranking_fidelity()
+        json.dump(res, open(fn, "w"), indent=1)
+        print({k: round(v, 2) for k, v in res["fidelity"].items()})
+        sys.exit()
     res = dict(variance={}, intro=intro_example(), efficacy={}, fidelity=ranking_fidelity())
     for ds in ["mphrc", "wesad", "sensecobot", "mphrc_all", "swell", "wdd", "case", "cogload"]:
         res["variance"][ds] = variance_shares(load_dataset(ds), DATASETS[ds]["primary"])
@@ -102,6 +113,6 @@ if __name__ == "__main__":
     for ds in ["mphrc", "wesad", "sensecobot", "mphrc_all"]:
         res["efficacy"][ds] = efficacy_intervals(ds)
         print(ds, {c: (round(v["pi"], 2), round(v["lo"], 2), round(v["hi"], 2)) for c, v in res["efficacy"][ds].items()}, flush=True)
-    json.dump(res, open(os.path.join(ROOT, "results", "revision_extras.json"), "w"), indent=1)
+    json.dump(res, open(fn, "w"), indent=1)
     print({k: round(v, 2) for k, v in res["fidelity"].items()})
     print("ALL DONE")

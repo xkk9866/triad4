@@ -1,0 +1,49 @@
+\section{Introduction}
+\label{sec:intro}
+
+During a manual battery-disassembly trial, participant S1037 reported less anxiety than their median across the study. The original human--robot collaboration (HRC) study compared working by hand with working alongside a robot~\cite{bussolan2025multiphysio}. In reusing these recordings, we coded both activities as load. For this trial, the assigned activity supplied a positive training label and the participant's report supplied a negative one (\autoref{fig:teaser}a). A researcher building a wearable anxiety detector could inherit either label.
+
+Across the full two-day protocol, a detector trained on our task coding ranked assigned load with an area under the receiver operating characteristic curve (AUC) of 0.898. Against the same held-out participants' anxiety reports, exactly the same scores achieved 0.500. Physical demand helps explain the contrast. Even after accounting for reported anxiety, the logistic-regression score rose with physical demand (within-participant partial correlation 0.44). A dashboard that labelled this score as anxiety could present the exertion of dismantling a battery as evidence of distress.
+
+\begin{figure}[tbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_problem.pdf}
+  \caption{One recording illustrates the label choice; the full protocol shows its consequence for a detector. (a)~For participant S1037's second manual disassembly trial, task-versus-rest coding supplies a positive training label, while the participant-relative anxiety report supplies a negative one. The illustrated detector faces two competing labels for an unobserved state. (b)~The grids give the lowest and highest shares of conflicting labels across three datasets. MultiPhysio-HRC includes both days. (c)~On the full protocol, the same held-out scores rank assigned load well (AUC 0.90) and reported anxiety at chance (0.50). Each strip shows how often a positive session outranks a negative one, rounded to tenths, with half credit for ties. (d)~\triad estimates task efficacy and how much within-task physiological variation the reports support.}
+  \Description{A person disassembles a battery. Task coding yields a positive label because disassembly counts as load, while the person's below-median anxiety report yields a negative label. Both labels point to a cartoon detector asking whether learning the task label would teach it to detect anxiety or merely recognise the task. Labels disagree in 13 percent of sessions in SenseCobot and 45 percent in full MultiPhysio-HRC. On new participants, the same task-trained detector correctly ranks about nine in ten pairs by task code and five in ten by reported anxiety. TRIAD estimates how often a task elicits anxiety and how closely physiology tracks reports within a task.}
+  \label{fig:teaser}
+\end{figure}
+
+For human--computer interaction (HCI) researchers, the difficulty is deciding what a recording can stand for. A design condition specifies the activity assigned to a session~\cite{kirk2013experimental}. A report records the participant's appraisal of that activity. Das Swain et al.\ showed that the reference chosen for mental wellbeing changes what passive sensing can predict~\cite{dasswain2022semantic}. Comparing different training labels on the same recordings makes that choice visible~\cite{liu2026interactionist}. In the industrial case, the disagreement had a direction. Physically demanding work could earn a high score even when participants reported little anxiety. Treating every disagreement as random label noise would hide this shift in what the score measures.
+
+Two questions guide the reuse decision. \textbf{RQ1.} Which task labels warrant review, and does that priority survive plausible changes in coding and prior strength? \textbf{RQ2.} What does a physiology-only score track across activities, and what can it still distinguish when one person repeats the same task?
+
+The audit separates two decisions that are often collapsed into a single accuracy score. During data reuse, it asks how much the task and report support each session's training label. After fitting, it asks what the resulting physiology-only score distinguishes. These decisions need different checks: a task can warrant recoding even when no detector can rank repeated experiences, and a strong detector can still track a construct different from the one named in its interface.
+
+\paragraph{Contributions to wearable studies.}
+\emph{Evidence of construct drift.} Across nine public datasets we examine how task and report labels behave. The industrial case traces a specific shift from reported anxiety towards physical demand. Participants reported above-median anxiety less often during manual disassembly than at rest, although we coded manual work as load.
+
+\emph{A reliability estimate for each session label.} Triangulating Self-Reports, Stimulus Induction and Physiological Data (\triad{}) combines the assigned condition, the report and the recording in a soft training target. Under the fitted model, that target gives the support for an elevated-state label. Its complement gives the support for a low-state label. For a disputed trial, these are the two quantities a researcher can report.
+
+\emph{A construct-validity audit for physiology-only scores.} Holding the detector's predictions fixed, the audit compares them with task codes, reserved questionnaires and physical demand. Holding person and task fixed asks a different question. In repeated industrial trials, the same deployed score agreed with workload orderings in 62.0\% of eligible pairs and anxiety orderings in 46.1\%. Evidence for an activity summary thus depends on the experience named in that summary.
+
+\emph{A reporting checklist for reuse and feedback.} Box~\ref{box:audit} sets out the evidence a study team can report before naming a score or using it for feedback.
+
+\par\smallskip
+\noindent\begin{minipage}{\linewidth}
+\refstepcounter{auditbox}\label{box:audit}
+{\color[HTML]{3B6D63}\rule{\linewidth}{0.9pt}}\par
+\smallskip
+\textbf{Box \theauditbox. How to use \triad{} in a wearable stress study}\par
+\smallskip
+\small\renewcommand{\arraystretch}{1.23}
+\begin{tabular}{@{}p{.038\linewidth}@{\hspace{.012\linewidth}}p{.292\linewidth}@{\hspace{.018\linewidth}}>{\raggedright\arraybackslash}p{.636\linewidth}@{}}
+ & \textit{Audit step} & \textit{What to report} \\
+\midrule
+1 & \textbf{Check task efficacy} & Compare each task’s intended label, share of high reports and fitted efficacy. Check whether recoding changes the review priority. \\
+2 & \textbf{Estimate report error} & Name the scale and personal baseline. Report fitted error rates and the support for each label on a disputed trial. \\
+3 & \textbf{Test within-task physiology} & Report the protocol-level weight $\hat\eta$ and compare scores with this term disabled. Check rankings when one person repeats one task. \\
+4 & \textbf{Check construct validity} & Compare the same held-out scores against a reserved questionnaire and a competing measure such as physical demand. \\
+5 & \textbf{Define the supported use} & Name the audience and time scale. Individual anxiety probabilities need calibration. Prompts need evidence at the trigger time. \\
+\bottomrule
+\end{tabular}
+\end{minipage}\par\smallskip

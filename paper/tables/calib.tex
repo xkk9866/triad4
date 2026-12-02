@@ -1,0 +1,15 @@
+\begin{tabular}{lcccccccc}
+\toprule
+ & \multicolumn{2}{c}{MP-HRC day~1} & \multicolumn{2}{c}{WESAD} & \multicolumn{2}{c}{MP-HRC days~1--2} & & \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Method & NASA & SAM & PANAS & SAM & NASA & SAM & Avg. & Avg., default \\
+Labelled sessions & 372 & 222 & 48 & 40 & 721 & 408 & -- & -- \\
+\midrule
+Condition-only~\cite{schmidt2018wesad} & 0.656 & 0.679 & \textbf{0.835} & \textbf{0.866} & 0.494 & 0.508 & 0.673 & 0.708 \\
+Report-only~\cite{bussolan2025multiphysio} & 0.570 & 0.646 & 0.811 & 0.851 & \underline{0.596} & \textbf{0.625} & \underline{0.683} & 0.701 \\
+Confident learning~\cite{northcutt2021confident} & 0.638 & 0.651 & 0.829 & \textbf{0.866} & 0.493 & 0.505 & 0.664 & \underline{0.714} \\
+SimiFeat~\cite{zhu2022detecting} & \underline{0.662} & 0.679 & 0.819 & \underline{0.864} & 0.505 & 0.523 & 0.675 & 0.705 \\
+Raykar et al.~\cite{raykar2010learning} & \textbf{0.664} & \underline{0.682} & \underline{0.833} & 0.861 & 0.492 & 0.506 & 0.673 & 0.708 \\
+\textbf{\triad} & 0.656 & \textbf{0.700} & \underline{0.833} & \underline{0.864} & \textbf{0.648} & \underline{0.623} & \textbf{0.721} & \textbf{0.762} \\
+\bottomrule
+\end{tabular}

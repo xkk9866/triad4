@@ -1,0 +1,365 @@
+%% Supplementary material for CHI 2027 submission 9574
+\documentclass[manuscript,review,anonymous]{acmart}
+\input{macros}
+\usepackage{adjustbox}
+\usepackage{placeins,float,needspace}
+\usepackage{xr}
+\externaldocument[M-]{main}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{S\arabic{section}}
+\renewcommand{\thefigure}{S\arabic{figure}}
+
+\begin{document}
+\title{Two Ground Truths: Supplementary Material}
+\author{Anonymous Author(s)}
+\affiliation{\institution{Anonymous Institution}\country{}}
+\maketitle
+
+
+These tables give the individual estimates behind the manuscript comparisons. To inspect the industrial task coding and prior strength, start with Tables~\ref{tab:nointent} and~\ref{tab:r4_efficacy}. For repeated trials and the competing role of physical demand, see Tables~\ref{tab:repetition} and~\ref{tab:validity}. For uncertainty within designs and transfer to another protocol, see Tables~\ref{tab:ni}, \ref{tab:ni_pooled} and~\ref{tab:crossstudy}. Section~\ref{sec:sup_results} reports the model comparisons and intervals. Sections~\ref{sec:sup_construct} and~\ref{sec:r4} examine construct validity, transfer and alternative codings. Section~\ref{sec:sup_epistress} illustrates a small-sample audit. Detector evaluations hold out one participant at a time. The tables report area under the receiver operating characteristic curve (AUC), balanced accuracy (BAcc) and, where indicated, macro-F1 (the class average of the harmonic mean of precision and recall). Bold and underlined values mark the best and second-best results. A dagger marks an advantage over the best baseline in a two-sided participant bootstrap (2{,}000 resamples, $p<0.05$ unless specified otherwise).
+
+\section{Additional results}
+\label{sec:sup_results}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{1.5pt}
+\caption{Gradient-boosted trees, in the layouts of manuscript Tables~\ref{M-tab:main} (top, sound designs) and~\ref{M-tab:failed} (bottom, full MultiPhysio-HRC protocol). \triad uses the baselines' trees for its state head and its stressor-versus-calm factor; its other condition factors are logistic. The lower panel includes report-label TPR and FPR at the same threshold as BAcc.}
+\label{tab:main_hgb}
+\Description{Gradient-boosted trees. The upper panel compares supervision under informative task labels. The lower panel uses the full industrial protocol. Columns distinguish performance against tasks and reports.}
+\centering
+\input{tables/main_hgb}\\[4pt]
+\input{tables/failed_hgb}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{1.5pt}
+\caption{Random forests, used by \triad as the gradient-boosted trees are in Table~\ref{tab:main_hgb}; mean over three seeds (across-seed SD at most 0.08). Top: sound designs; bottom: full MultiPhysio-HRC protocol. The report-label TPR and FPR are seed means at that same threshold.}
+\label{tab:main_rf}
+\Description{Random forests. Results are averaged over three seeds. The two panels compare methods on the original designs and on both industrial study days combined.}
+\centering
+\input{tables/main_rf}\\[4pt]
+\input{tables/failed_rf}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Report-only training with the label definitions of the original MultiPhysio-HRC study~\cite{bussolan2025multiphysio}: the primary score min--max normalised within each training participant (regression), and low, medium and high classes at the participant's mean $\pm$ half a standard deviation (scored by the expected class). Same features, classifier families and LOSO splits as the benchmark's median-split baseline. $\bar H$: mean held-out AUC over NASA-TLX and SAM arousal. Phys.: within-participant partial correlation with physical demand given anxiety (closer to zero is better). Random forests: mean of three seeds. Bold: best per family.}
+\label{tab:original}
+\Description{Rows train report-only models on the source study's continuous or three-level anxiety scores. Results are compared with TRIAD using common features, classifiers and participant splits.}
+\centering
+
+\input{tables/original_labels}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Non-inferiority of \triad to condition-only training (logistic regression), margin $M=0.03$ AUC. $\Delta$: \triad minus condition-only training. 90\%: uncorrected two-sided interval; 98.3\%: Bonferroni over the six estimable comparisons. $^\ddagger$Participant-weighted mean of the two estimable designs, Bonferroni over three axes (96.7\%). $^\S$Every sound design with an estimable design label (MultiPhysio-HRC day~1, SenseCobot, SWELL-KW, Stress-and-Exercise, CASE, LOADX); stratified participant bootstrap, Bonferroni over two axes (95\%). Non-inferiority holds when the corrected lower bound exceeds $-M$.}
+\label{tab:ni}
+\Description{Each row compares TRIAD with task-only logistic regression. The unadjusted and adjusted intervals are shown by dataset and evaluation axis. The lower bound is compared with the numerical threshold chosen for this exploratory analysis.}
+\centering
+
+\input{tables/noninferiority}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Exploratory pooled non-inferiority comparison with condition-only training across six designs with informative task labels (183 participants), by classifier family. The 95\% intervals include a Bonferroni adjustment for the two evaluation axes. Non-inferiority is assessed at the lower bound. The lower blocks include CogLoad, where logistic regression performs at chance on the design label, and WESAD, where the two methods coincide.}
+\label{tab:ni_pooled}
+\Description{Rows show pooled differences from task-only training across six designs and several classifiers. Lower blocks show how including CogLoad and WESAD changes the pool.}
+\centering
+
+\input{tables/ni_pooled}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{1.5pt}
+\caption{Four further corpora with sound designs (logistic regression), metrics as in manuscript Table~\ref{M-tab:main}. Top: against the design label; bottom: against the self-report.}
+\label{tab:extra}
+\Description{Logistic-regression methods are compared across four additional datasets. Separate panels use the task assignment and the primary self-report as evaluation labels.}
+\centering
+\input{tables/extra}\\[4pt]
+\input{tables/extra_r}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Secondary measures (logistic regression; noise-robust MLPs: mean of three seeds): $\rho$, the within-participant Spearman correlation of the score with the participant-centred primary questionnaire, and \aucA, the AUC on the sessions where design and report agree. WESAD's \aucA is 1.000 for every design-aware method. The support row gives cohort size under $\rho$ and the number of sessions with two agreeing labels under \aucA.}
+\label{tab:main_extra}
+\Description{Columns give secondary endpoints, including within-person association with the continuous report and performance on sessions where task and report agree. The subset has a different case mix from the full sample.}
+\centering
+
+\input{tables/main_extra}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Temporal networks on the sound designs: AUROC against the held-out questionnaires (mean over three seeds; across-seed SD at most 0.10), with logistic regression on window features for reference, one block per model.}
+\label{tab:temporal_heldout}
+\Description{Temporal architectures are evaluated against questionnaires reserved for testing. Columns distinguish individual questionnaire comparisons from their averages.}
+\centering
+
+\input{tables/temporal_heldout}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2pt}
+\caption{Pooled held-out AUC, participant-weighted over the three sound designs with a convergent held-out instrument (MultiPhysio-HRC day~1, WESAD, SWELL-KW; 91 participants), and with the full MultiPhysio-HRC protocol in place of day~1 (92 participants); stratified participant bootstrap. SenseCobot's only second item is physical demand, a discriminant rather than a convergent view (manuscript Section~\ref{M-sec:protocol}). Random forests: mean of three seeds. The second panel gives paired AUC differences with participant-bootstrap intervals corrected for the five baseline comparisons within each pool and classifier family.}
+\label{tab:heldout_pooled}
+\Description{Participant-weighted held-out AUC is compared across designs with a convergent questionnaire. Alternative pools use one version of the overlapping industrial cohort at a time.}
+\centering
+\input{tables/heldout_pooled}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{How well physiology predicts each held-out questionnaire beyond participant and condition: correlation between the leave-one-participant-out ridge prediction from two-way feature residuals and the questionnaire's two-way residual, with participant-bootstrap intervals. The state contributes to it, so it bounds the linearly predictable error shared with physiology from above. Bottom: the same statistic on the semi-synthetic cells of manuscript Figure~\ref{M-fig:sensitivity}(d), whose shared-error correlation $\rho$ is known, with the Kendall $\tau$ between held-out and true method rankings at that $\rho$. $^{\ast}$Range over three replicates and two report-noise levels. Participant counts apply to the real-data estimates.}
+\label{tab:heldout_bound}
+\Description{Rows examine how well physiology predicts the reserved questionnaire after accounting for participant and condition. The estimates assess the linearly predictable part of potentially shared error.}
+\centering
+
+\input{tables/heldout_bound}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Full MultiPhysio-HRC protocol with the day-2 industrial tasks coded as having \emph{no design intent}, as their source states none (manuscript Section~\ref{M-sec:res:consistency}). Design-trained methods are then fitted to day~1 and the rest periods. \aucC is computed on the sessions with a stated intent. NASA-TLX and SAM arousal: held-out AUC; state and phys.: within-participant partial Spearman correlation with the held-out state items given physical demand, and with physical demand given anxiety (Table~\ref{tab:validity}; physical demand: closest to zero is best). \triad's estimated efficacies: manual task 0.12, cobot task 0.34. Seed 0 for every family.}
+\label{tab:nointent}
+\Description{Rows compare classifiers when the intended stress label for both disassembly tasks is unspecified. Held-out questionnaires and residual association with physical demand evaluate what the scores capture.}
+\centering
+
+\input{tables/nointent}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Within-participant validity (logistic regression). Left: held-out AUC computed within each participant over that participant's sessions and averaged over participants whose held-out split has both classes (their number in parentheses). Right: MultiPhysio-HRC day~2, where each industrial task was repeated up to five times: the share of pairs of repetitions of the same task by the same participant that a detector orders as the continuous NASA-TLX or SAM arousal does (ties count one half), averaged over participants. The full-model workload estimate is reported at the precision of the paired ablation in manuscript Table~\ref{M-tab:paired_workload}; the parenthesised counts describe the original repetition analysis. The panel includes every method's deployed score and \triad's within-person readout (manuscript Section~\ref{M-sec:detector}), fitted on the other participants' repeated tasks and defined only where a task is repeated. $^{\dagger}$: readout above every baseline (participant bootstrap, 95\% interval excludes zero).}
+\label{tab:withinperson}
+\Description{Within-person comparisons distinguish ordering activities for one person from ordering that person's repetitions of the same activity.}
+\centering
+
+\input{tables/withinperson}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{What \triad's within-person readout orders on repetitions of the same industrial task (MultiPhysio-HRC day~2, logistic-regression features): share of repetition pairs ordered as each questionnaire item (ties in the item dropped), averaged over participants, with a participant-bootstrap 95\% interval. Valence and dominance are reverse-coded, so that higher means more strain. Rating rose: only the pairs in which the item rose from the earlier to the later repetition, against the decline with repetition that a time trend would follow. Deployed detector: \triad's session score, with the NASA-TLX estimate taken from the paired comparison in manuscript Table~\ref{M-tab:paired_workload}; best baseline: the highest of the labelling conventions and the published methods. Rose and fell refer to change from the earlier to the later repetition; parentheses give eligible pairs for each direction.}
+\label{tab:repetition}
+\Description{Rows compare agreement between a separate within-person readout and reports for repeated trials of the same industrial task. The workload and arousal endpoints are reported separately.}
+\centering
+
+\input{tables/repetition}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Deployment-style preprocessing (logistic regression): each participant's features are referenced to the mean of that participant's own resting windows (MultiPhysio-HRC rest, WESAD baseline), missing values are set to that resting value, and scale is left to the classifiers' standardisation fitted on the training participants, so no task window of the evaluated participant enters its preprocessing. Held-out AUC per view, its average, and the average under the default preprocessing of manuscript Table~\ref{M-tab:heldout}.}
+\label{tab:calib}
+\Description{Rows evaluate models after referencing each participant's features to their own rest recordings. Columns distinguish protocols and evaluation labels.}
+\centering
+
+\input{tables/calib}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{LOADX (20 participants, 16 conditions each; manuscript Section~\ref{M-sec:res:consistency}). Every method is trained with the NASA-TLX mental-demand split as report and one of two design codings: the mental-load coding of a mental-load study (cognitive and dual tasks 1; rest and the three physical exercises 0) and the task-versus-rest coding of a generic workload study (every task 1, rest 0), which counts the exercises as load although participants rated their mental demand as at rest. \aucG: AUROC against the mental-load coding; \aucR: against the mental-demand split; state and phys.: within-participant partial Spearman correlation with mental demand given physical demand, and with physical demand given mental demand (closest to zero is best). \triad's estimated efficacy of the exercises: 0.08 under the mental-load coding, 0.44--0.46 under the task-versus-rest coding. Seed 0. Header counts are design-positive/design-negative sessions under each coding.}
+\label{tab:loadx}
+\Description{Methods are compared on LOADX using mental-demand ratings and task definitions. The columns allow cognitive demand to be distinguished from physical exercise.}
+\centering
+
+\input{tables/loadx}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Orthogonally manipulated confounds, the counterparts of manuscript Table~\ref{M-tab:orthogonal}. Left: LOADX under the mental-load coding (exercises alone labelled calm): cognitive and physical sensitivity, the within-participant share of session pairs at the same level of the other factor that a detector orders by the factor (physical: closest to 0.5 is best). Right: Stress-and-Exercise (31 participants, 162 stress-task and 63 cycling sessions): every method is trained on the stress protocol of the other participants, with features referenced to each participant's baseline rest, and scores the held-out participant's sessions; order is the share of within-participant pairs in which a stress task scores above a cycling session (0.5: no separation). With the cycling sessions in training, coded as having no design intent and no report, \triad estimates their efficacy at 0.52 and 0.53, the prior of an unknown intent, against 0.78--0.92 for the stress tasks and 0.07--0.12 for the rests. Random forests: mean of three seeds. Brackets under the stress-versus-cycling ordering rates give 95\% participant-bootstrap intervals (31 participants).}
+\label{tab:orthogonal_sup}
+\Description{The two sets of columns cover alternative LOADX coding and the Stress-and-Exercise protocol. This separates task intent from evidence supplied by ratings during exercise.}
+\centering
+
+\input{tables/orthogonal_sup}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Summary across the settings of the paper (held-out AUC unless noted; logistic regression unless a cell count in parentheses spans the three classifier families). Sound designs: mean over the 12 sound-design cells of manuscript Table~\ref{M-tab:heldout} (four views, three families). Rest-only reference: Table~\ref{tab:calib}. LOADX: \aucG and the partial correlation with physical demand (closest to zero is best). Same task: share of repetition pairs ordered as the questionnaire (Table~\ref{tab:withinperson}); for \triad, its within-person readout.}
+\label{tab:simple}
+\Description{Rows summarise performance across settings and comparison methods. The header identifies endpoints and how many comparisons each summary represents.}
+\centering
+
+\input{tables/simple}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Ablations (manuscript Table~\ref{M-tab:ablation}): \aucA and mean held-out AUC $\bar H$ (SenseCobot has no convergent held-out view).}
+\label{tab:ablation_extra}
+\Description{Rows compare ablated model variants on the label-agreement subset and the mean of convergent held-out questionnaires where available.}
+\centering
+
+\input{tables/ablation_extra}
+\end{table}
+
+\FloatBarrier
+\section{Construct validity and generalisation}
+\label{sec:sup_construct}
+
+\paragraph{Training on a different construct.} In MultiPhysio-HRC, we used anxiety, workload and arousal as training targets in turn and reserved the other two measures for testing (\autoref{tab:mtmm}), following multitrait--multimethod reasoning~\cite{campbell1959convergent}. Across all six comparisons on the full protocol, \triad{} exceeded the strongest baseline by 0.018--0.082 AUC. On day~1 it led in three comparisons and was within 0.022 of the strongest baseline in the other three. Efficacy rankings correlated 0.67--0.94 across training targets, and partial correlations between the scores and physical demand were at most 0.22.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Training on one construct and scoring on another (logistic regression, held-out AUC). Best baseline: the published method with the highest AUC in the cell. \triad phys.\ $\rho$: within-participant partial Spearman correlation of \triad's score with physical demand given the training construct. 95\% interval: participant bootstrap.}
+\label{tab:mtmm}
+\Description{Rows and columns distinguish the construct used in training from the construct used for testing. Each comparison uses a questionnaire that was reserved for evaluation.}
+\centering
+
+\input{tables/mtmm}
+\end{table}
+
+\paragraph{Transfer to a new protocol.} Table~\ref{tab:crossstudy} estimates a 95\% prediction interval for the difference on a new protocol using a DerSimonian--Laird random-effects model~\cite{dersimonian1986meta,higgins2009reevaluation}. On six designs, all pooled differences were non-negative on both training-label axes. Relative to condition-only training and Raykar et al., the lower prediction bounds were at least $-0.012$ on both axes. Relative to confident learning and SimiFeat, the design-axis lower bound was $-0.025$. Intervals fitted without one protocol covered four to six of the six omitted estimates, depending on the comparison. For the reserved questionnaires, three protocols give a wider prediction interval ($[-0.27,0.30]$).
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{\triad minus each published method pooled over protocols (logistic regression; random effects, DerSimonian--Laird). Design label and training report: the six sound designs of the pooled non-inferiority test (Table~\ref{tab:ni_pooled}); held-out: the three sound designs with a convergent view. 95\% prediction interval for a new protocol: $t$ distribution with $k-2$ degrees of freedom. LOO covered: protocols whose estimate lies in the prediction interval computed from the other protocols. The observed range spans the individual protocol differences.}
+\label{tab:crossstudy}
+\Description{Rows compare TRIAD with named methods across protocols. Random-effects estimates and prediction intervals distinguish average performance from variation expected in another protocol.}
+\centering
+
+\input{tables/crossstudy}
+\end{table}
+
+\paragraph{Variation across participants.} Table~\ref{tab:persons} compares scores within each participant whose reserved report has both classes. Across 62 participants from the sound designs, the mean AUC difference from condition-only training was $+0.003$ $[-0.017,0.024]$ and 44\% had tied AUCs. On the full industrial protocol, \triad{} improved the held-out AUC for 69--77\% of 52 participants, depending on the comparator, with mean differences of $+0.086$ to $+0.118$. The share of a person's sessions with conflicting training labels was a weak indicator of their individual gain (rank correlations $-0.24$ to $+0.08$).
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Within-participant held-out AUC, \triad minus each published method (logistic regression), by regime: sound designs (MultiPhysio-HRC day~1 and WESAD) and the full MultiPhysio-HRC protocol, whose design label misses the state; number of participants with both held-out classes in parentheses. Gain / tie / loss: share of participants for whom \triad's within-participant AUC (mean over the convergent views) is higher than, identical to, or lower than the method's. $\rho$: Spearman correlation of the gain with the participant's share of sessions on which design and report disagree. 95\% intervals: participant bootstrap. SD is the between-participant standard deviation of paired AUC differences.}
+\label{tab:persons}
+\Description{Within-person held-out AUC differences are summarised separately for informative designs and for the industrial reuse coding, showing how the comparison varies across people.}
+\centering
+
+\input{tables/persons}
+\end{table}
+
+\FloatBarrier
+\section{Further analyses}
+\label{sec:r4}
+Three corpora informed method development: MultiPhysio-HRC, WESAD and SenseCobot. We fixed the estimator before analysing SWELL-KW, CogLoad and EPIStress. Their reserved questionnaires test transfer beyond the development data, separately for retrospective session labels and scores produced from physiology alone.
+
+\paragraph{Auditing recorded sessions.} For a completed study, the task condition is available when assigning retrospective labels. Table~\ref{tab:r4_audit} evaluates these labels against a questionnaire withheld from all three labelling methods. The \triad{} posterior ranked first on all eight development-corpus views. In the independent corpora its pooled AUC and that of the design label both rounded to 0.674 (difference $+0.001$, 95\% interval $[-0.038,0.040]$). The report split reached 0.666. In EPIStress the arousal slider showed little agreement with either the design (0.465) or the training report (0.468).
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Relabelling a recorded dataset (all sessions, conditions known): AUROC of each session label against the participant-median split of a questionnaire that no label uses. Labels from the training questionnaire of each corpus (STAI; STAI-6 on WESAD; NASA-TLX~A on SenseCobot; stress on SWELL-KW; NASA-TLX on EPIStress; mental demand on CogLoad). Top: corpora used during development; bottom: corpora not used during development (Mean: over the four views). Numbers beside cohort names are participants.}
+\label{tab:r4_audit}
+\Description{With the condition known for an archived recording, rows evaluate candidate session labels against a questionnaire reserved from fitting.}
+\centering
+
+\input{tables/r4_audit}
+\end{table}
+
+\paragraph{Scoring an unseen participant.} With physiology alone, mean AUC across the four reserved views in the independent corpora ranged from 0.486 to 0.511 across methods (Table~\ref{tab:r4_detector}). Every method scored below 0.5 on both EPIStress and CogLoad. Under the mismatched codings, \triad{} had the highest AUC on all five views. The lower 95\% bounds for its advantage over condition-only training ranged from 0.028 to 0.087.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Deployed detectors (logistic regression, LOSO) against held-out questionnaires on three corpora not used during development (left; mean over the four views) and on the mismatched design labels (right; LOADX: AUROC against the mental-load coding of detectors trained with the task-versus-rest coding).}
+\label{tab:r4_detector}
+\Description{Using physiology alone for held-out participants, rows compare detectors on development-held-out protocols and on protocols with mismatched task labels.}
+\centering
+
+\input{tables/r4_detector}
+\end{table}
+
+\paragraph{The contribution of task recognition.} Table~\ref{tab:r4_ceiling} supplies the test participant's recorded condition and scores it with the training fold's efficacy estimate. This isolates the information a perfect condition recogniser could supply. On MultiPhysio-HRC, the condition head identifies 46--53\% of conditions. Supplying the condition raises held-out AUC by 0.046--0.129, including increases from 0.682 to 0.811 and from 0.720 to 0.822 on the full protocol. In WESAD, four calm conditions share an efficacy estimate. Knowing their identities leaves them tied, whereas the wearable adds information that separates them.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{\triad's deployed detector and its efficacies scored on the held-out participants' true conditions (held-out AUC, LOSO, logistic regression). Condition head accuracy: share of sessions whose most probable condition is the true one (number of conditions). The last column gives the signed AUC change when the true task is supplied.}
+\label{tab:r4_ceiling}
+\Description{The fitted condition head is compared with access to the recorded task identity at test time. Differences quantify the contribution of recognising the activity.}
+\centering
+
+\input{tables/r4_ceiling}
+\end{table}
+
+\paragraph{Flagging physically demanding work.} For each test participant, the threshold is the 20th percentile of other participants' out-of-subject scores on the target positives: above-median reports in intended stress or load conditions outside the preset test conditions. This sets sensitivity to 80\% on the calibration data. On full MultiPhysio-HRC, \triad{} flagged 28\% of manual sessions, compared with 99--100\% for the four methods retaining the design label and 67\% for report-only training (difference from report-only, 95\% interval $[-0.49,-0.30]$; Table~\ref{tab:r4_fpr}). On LOADX, the corresponding exercise rates were 65\% and 72\% for \triad{} and report-only training (difference $-0.07$, interval $[-0.18,0.05]$).
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{False-positive rate on a preset condition that is physically demanding and mentally light, at a sensitivity locked at 80\% on the other participants' target sessions (realised sensitivity shown). $^{\dagger}$: \triad's FPR below that of every published baseline (participant bootstrap, 95\% interval of each difference below zero). Counts show flagged sessions among the preset tasks; $\Delta$ FPR is \triad{} minus the row method with a paired 95\% participant-bootstrap interval. Realised sensitivity uses 269 target sessions on MultiPhysio-HRC and 127 on LOADX.}
+\label{tab:r4_fpr}
+\Description{With sensitivity fixed on other sessions, rows compare how often each detector flags a physically demanding, mentally light condition.}
+\centering
+
+\input{tables/r4_fpr}
+\end{table}
+
+\FloatBarrier
+\paragraph{Using efficacy to select labels for review.} Across two codings and three prior strengths, efficacy rankings had a correlation of at least 0.95 (Table~\ref{tab:r4_efficacy}). The absolute estimate for manual disassembly ranged from 0.03 to 0.62 and that for LOADX exercise from 0.10 to 0.63. A universal threshold of 0.5 would miss the disputed tasks under a strong prior. Ranking the tasks consistently placed manual disassembly last among tasks and the collaborative task second last (tied with the Tower of Hanoi at $a=50$). The three exercises ranked lowest among LOADX tasks. Report the ordering and the range across specifications when deciding which label to revisit.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{Estimated efficacy under two codings and three design-prior strengths $a$ (pseudo-sessions), fitted to all participants; last column: range of the participant-bootstrap 95\% intervals over the six specifications (200 resamples each). Disputed tasks in italics; they carry the load intent in the left block and no intent in the right block. Conditions ordered by the efficacy at $a=20$ as coded. On LOADX every participant performs every condition once, so the intervals of a specification are narrow. Sessions gives the number of recordings in each condition, common to both codings.}
+\label{tab:r4_efficacy}
+\Description{Rows are tasks. Columns vary the industrial coding and the strength of the design prior. The absolute manual-work estimate changes more than the ordering of conditions.}
+\centering
+
+\input{tables/r4_efficacy}
+\end{table}
+
+\paragraph{Precision of single protocols.} A single protocol of 20--51 participants estimates \triad's difference to condition-only training with 95\% intervals up to 0.037 wide on the design axis and 0.054 on the report axis, too wide to establish non-inferiority at 0.02 for SenseCobot. The six protocols of the pooled test are exchangeable estimates of the same difference, so a random-effects model can borrow strength across them (Table~\ref{tab:r4_pooling}). On the design axis the estimated heterogeneity is zero and every protocol's partially pooled interval lies within $[-0.002, +0.004]$; at the upper end of the 95\% interval of the heterogeneity it lies within $[-0.017, +0.016]$, so each protocol is non-inferior at 0.02. On the report axis the same holds at the estimated heterogeneity, and at its upper end for four of the six protocols, not for SenseCobot and SWELL-KW.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{\triad minus condition-only training (logistic regression) per protocol: single-protocol estimate with its participant-bootstrap 95\% interval, and partially pooled (empirical-Bayes) 95\% intervals from a DerSimonian--Laird random-effects model, at the estimated between-protocol standard deviation $\hat\tau$ and at the upper end of its 95\% Q-profile interval. NI at 0.02: lower bound above $-0.02$ at the upper $\tau$ (yes) or only at $\hat\tau$. The pooled point estimate uses $\hat\tau$.}
+\label{tab:r4_pooling}
+\Description{Per-protocol differences from condition-only training are paired with participant-bootstrap intervals and partially pooled estimates.}
+\centering
+
+\input{tables/r4_pooling}
+\end{table}
+
+\section{A third open corpus: EPIStress}
+\label{sec:sup_epistress}
+EPIStress (Moontaha et al., Zenodo, doi:10.5281/zenodo.16407549) records people with epilepsy during a relaxation video and four cognitive tasks (arithmetic, N-back, Stroop, Sudoku), each at a designed easy and hard level, with the six NASA-TLX items and an affective slider (valence, arousal) after each condition and the released 60-second Empatica E4 features. Eleven participants have a complete questionnaire log (84 sessions). The difficulty manipulation failed for Sudoku: its easy level was rated as demanding as the hard levels (raw NASA-TLX 67.7 against 64.4--73.3 for the hard levels, 27.1 for the video and 28.1--49.2 for the other easy levels). \triad ranks the failed easy level highest among the easy levels (estimated efficacy 0.25 against 0.12--0.18). With 8--11 sessions per condition, the efficacy prior of 20 pseudo-sessions weighs as much as the data, so a study of this size should report the efficacies together with the condition means of its questionnaires. The wearable features of this corpus separate neither label in any classifier family (AUCs 0.37--0.56), so it informs the efficacy estimates rather than detector comparisons.
+
+
+\section{Coefficients for the construct-validity comparison}
+In Figure~\ref{M-fig:validity} of the manuscript, each arrow compares two labelling strategies within one architecture. Table~\ref{tab:validity} gives the corresponding coefficients for physical demand and held-out state measures, including the baselines plotted without arrows.
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\caption{What each detector measures on the full MultiPhysio-HRC protocol: within-participant partial Spearman correlation of its LOSO score with the state (SAM arousal, NASA-TLX mental demand and frustration, none used in training) given physical demand, and with physical demand given anxiety (STAI). Top: feature-based classifiers; bottom: temporal networks with the label strategies available for them. Random forests and networks: mean of three seeds. Marks as in manuscript Table~\ref{M-tab:main} (physical demand: closest to zero is best). Brackets below each signed correlation give its 95\% participant-bootstrap interval.}
+\label{tab:validity}
+\Description{Rows group classifiers and training methods. Columns give within-person partial correlations with held-out state measures and with physical demand, each controlling for the competing measure.}
+\centering
+
+\input{tables/validity}
+\end{table}
+
+\FloatBarrier
+\section{Uncertainty in the main-text comparisons}
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\centering
+\caption{Participant-bootstrap 95\% intervals for the cognitive and physical pair-ordering rates in manuscript Table~\ref{M-tab:orthogonal}. Each estimate and its interval use the same LOADX task-versus-rest coding. A physical ordering rate closer to 0.5 indicates less response to exercise.}
+\label{tab:orthogonal_ci}
+\Description{Participant-bootstrap intervals accompany pair-ordering rates for cognitive and physical comparisons on LOADX.}
+\input{tables/orthogonal_ci}
+\end{table}
+
+\begin{table}[!htbp]
+\small\setlength{\tabcolsep}{2.5pt}
+\centering
+\caption{Paired differences in mean held-out AUC for manuscript Table~\ref{M-tab:regime}. Each estimate subtracts one of the five comparators in that table from \triad{}. Manuscript Table~\ref{M-tab:failed} reports task and anxiety classification metrics and held-out questionnaire AUCs for the two task-based industrial baselines, along with the differences between the full model and baseline B. Intervals use participant bootstrap resampling stratified by corpus. Table~\ref{tab:persons} reports uncertainty for the within-person analysis.}
+\label{tab:regime_ci}
+\Description{Rows give paired differences in mean held-out AUC between TRIAD and each original comparator, with intervals for the protocols included in the analysis.}
+\input{tables/regime_ci}
+\end{table}
+
+\FloatBarrier
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
+\end{document}

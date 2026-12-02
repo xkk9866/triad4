@@ -1,13 +1,13 @@
-"""TRIAD with an instrument-marginalised, report-calibrated detector (the estimator of the revised paper).
+"""TRIAD: the latent-state posterior and the instrument-marginalised, report-calibrated detector of the paper.
 
-Posterior.  The latent-state posterior is the report-constrained EM of the first submission (triad.model.TRIAD):
-the condition is an instrument with efficacy pi_c, the report a person-anchored measurement, physiology a cross-fitted
-view whose sweeps are accepted under the report-validity constraint.
+Posterior.  The latent-state posterior is the report-constrained EM of triad.model.TRIAD: the condition is an
+instrument with efficacy pi_c, the report a person-anchored measurement, physiology a cross-fitted view whose sweeps
+are accepted under the report-validity constraint.
 
-Detector.  The first submission deployed a single classifier fitted to that posterior.  A single physiological score
-has to map every condition to its efficacy through one direction of the feature space, and it cannot tell physiology
-that differs between tasks (movement, posture, speech) from physiology that differs between states within a task.
-The revised detector is the posterior predictive of a model in which physiology may depend on the condition directly,
+Detector.  A single classifier fitted to that posterior would have to map every condition to its efficacy through one
+direction of the feature space, and it could not tell physiology that differs between tasks (movement, posture,
+speech) from physiology that differs between states within a task.  The detector is therefore the posterior
+predictive of a model in which physiology may depend on the condition directly,
 
     x | c, S ~ p(x | c, S),            P(S=1 | x) = sum_c p(c | x) P(S=1 | x, c),
 
@@ -30,6 +30,14 @@ with the report parameters of the latent model.  If the report and physiology ar
 state within a condition (A2), a calibrated log-likelihood ratio has population optimum eta = 1, and a score that is
 independent of the state and the report within conditions has optimum eta = 0.  eta_hat is also a diagnostic: it says
 how much of what the wearable measures within a task the participants' reports corroborate.
+
+Repetitions.  Where a participant repeats a condition, the instrument is constant over the repetitions and the report
+baseline cancels, so under the report model the deviation of a report from the participant's mean for that condition
+measures the deviation of the state, and the same centring removes the task signature and the person's physiological
+level.  The within-person readout (RepetitionReadout) is the direction along which standardised physiological
+deviations co-vary with these report deviations over the repeated cells of the training participants; it orders the
+sessions of one condition by one person.  Within such a cell the deployed detector varies mainly with p(c | x), i.e.
+with how much a repetition resembles conditions of other efficacy, which the readout does not use.
 """
 from __future__ import annotations
 
@@ -156,12 +164,48 @@ class FamilyPhysiology(LinearPhysiology):
         return clone(self.proto)
 
 
+# ============================================================================ repetitions
+class RepetitionReadout:
+    """Within-person readout for conditions that participants repeat.
+
+    Cells are the (participant, condition) pairs with at least two sessions.  Within a cell the condition is fixed and
+    the report model q = alpha_i + beta * s + e gives q - mean_cell(q) = beta * (s - mean_cell(s)) + noise, so the
+    report deviation measures the state deviation, while centring the features removes the task signature and the
+    person's level.  The readout weights each standardised feature by its covariance with the report deviation over all
+    cells (the matched filter w_k = sum_ij z_ijk (q_ij - mean_cell q) / sd_k; the limit of ridge regression of the
+    report deviations as the penalty grows, which participant-grouped cross-validation selects at these sample sizes,
+    with a few repetitions per person and hundreds of features).  The score orders the sessions of one condition by one
+    person; across conditions or persons it has no meaning."""
+
+    def fit(self, X, q, subj, cond):
+        X, q = np.asarray(X, float), np.asarray(q, float)
+        subj, cond = np.asarray(subj), np.asarray(cond)
+        cells = {}
+        for i, key in enumerate(zip(subj, cond)):
+            if np.isfinite(q[i]):
+                cells.setdefault(key, []).append(i)
+        cells = [np.array(v) for v in cells.values() if len(v) >= 2]
+        self.n_cells_ = len(cells)
+        self.w_ = None
+        if not cells:
+            return self
+        Xc = np.concatenate([X[v] - X[v].mean(0) for v in cells])
+        y = np.concatenate([q[v] - q[v].mean() for v in cells])
+        sd = Xc.std(0)
+        sd[sd == 0] = 1.0
+        self.w_ = ((Xc / sd).T @ y) / (sd * len(y))
+        return self
+
+    def score(self, X):
+        return np.asarray(X, float) @ self.w_
+
+
 # ============================================================================ estimator
 class InstrumentTriad(TRIAD):
     """TRIAD posterior + instrument-marginalised, report-calibrated detector.
 
     phys      factory of an unfitted physiological component (fit(X, cond, gamma, fit_task), state_logit, task_proba)
-    marginal  False: deploy the state head alone, i.e. the first-submission detector (ablation)
+    marginal  False: deploy the state head alone (ablation)
     calibrate False: eta = 1 (ablation);  eta0: fixed eta instead of the calibrated one (eta0 = 0: no state head)
     em_kw     options of the latent-state EM (tau, anchor, use_c, use_q, subject_baseline, cross_fit, pi_prior, ...)
     """
@@ -169,6 +213,7 @@ class InstrumentTriad(TRIAD):
     def __init__(self, phys=None, marginal=True, calibrate=True, eta0=None, eta_max=3.0, n_folds=5, random_state=0,
                  head="nested", **em_kw):
         self.phys = phys if phys is not None else (lambda: LinearPhysiology(0.1))
+        # head: "nested" (condition head factorised through the design intent) or "flat" (one multinomial; ablation).
         self.marginal, self.calibrate, self.eta0, self.eta_max = marginal, calibrate, eta0, eta_max
         self.head = head
         self.n_folds, self.random_state, self.em_kw = n_folds, random_state, em_kw
@@ -212,7 +257,9 @@ class InstrumentTriad(TRIAD):
             mc = (cond == c) & np.isfinite(f)
             if mc.any():
                 self.f_means_[c] = float(f[mc].mean())
-                e[mc] = f[mc] - self.f_means_[c]
+        for c, v in self.f_means_.items():
+            mc = (cond == c) & np.isfinite(f)
+            e[mc] = f[mc] - v
         return e
 
     def report_eta(self, ell, e, Q, sidx):
@@ -243,27 +290,6 @@ class InstrumentTriad(TRIAD):
         f = comp.state_logit(X[rows_te])
         return (P * expit(ell[None, :] + self.eta_ * (f[:, None] - m[None, :]))).sum(1)
 
-    def select_head(self, X, cond, gamma, groups):
-        """Choose the condition head (factorised through the design intent, or one multinomial over conditions) by the
-        participant-grouped cross-validated log-likelihood of the posterior under the instrument-marginalised
-        predictive: the detector is fitted to the posterior, so its structure is chosen by how well it predicts it."""
-        n = len(gamma)
-        gkf = GroupKFold(n_splits=min(self.n_folds, len(np.unique(groups))))
-        loss = {}
-        for nested in (True, False):
-            ce = 0.0
-            for tr, te in gkf.split(np.zeros(n), None, groups):
-                mtr, mte = np.zeros(n, bool), np.zeros(n, bool)
-                mtr[tr], mte[te] = True, True
-                comp = self.phys()
-                comp.nested = nested
-                comp.fit(X[mtr], cond[mtr], gamma[mtr], fit_task=True, group=self._group[mtr])
-                p = np.clip(self._predictive(comp, X, mtr, mte, cond), 1e-4, 1 - 1e-4)
-                ce -= np.sum(gamma[mte] * np.log(p) + (1 - gamma[mte]) * np.log(1 - p))
-            loss[nested] = ce / n
-        self.head_loss_ = {"nested": loss[True], "flat": loss[False]}
-        return loss[True] <= loss[False]
-
     # -------------------------------------------------------------- fit
     def fit(self, X, cond, design, Q, R=None, subj=None, X_win=None, win_sess=None):
         X = np.asarray(X, float)
@@ -274,6 +300,8 @@ class InstrumentTriad(TRIAD):
         kw.update(self.em_kw)
         self.em_ = TRIAD(_ScaledLR(), **kw)
         self.em_.fit(X, cond, design, Q, R, subj)
+        # within-person readout of repeated conditions (first report column); w_ is None without repetitions
+        self.rep_ = RepetitionReadout().fit(X, Q[:, 0], subj, cond)
         g = self.em_.gamma_
         # by-products of the latent model
         self.gamma_, self.pi_ = g, dict(self.em_.pi_)
@@ -295,10 +323,7 @@ class InstrumentTriad(TRIAD):
         if self.eta_ > 0 and self.f_means_ is None and self.marginal:
             self.within_evidence(X, cond, g, subj)
         allr = np.ones(len(g), bool)
-        if self.head == "select" and self.marginal and self._Xw is None:
-            self.nested_ = self.select_head(X, cond, g, subj)
-        else:
-            self.nested_ = self.head != "flat"
+        self.nested_ = self.head != "flat"
         self.det_ = self._fit_comp(X, cond, g, allr, fit_task=self.marginal, nested=self.nested_)
         self.cond_classes_ = list(np.unique(cond))
         self.ell_classes_ = _safe_logit(np.array([self.pi_[c] for c in self.cond_classes_]))
@@ -309,6 +334,10 @@ class InstrumentTriad(TRIAD):
             self.m_classes_ = np.array([np.nanmean(f_tr[cond == c]) for c in self.cond_classes_])
         self._Xw = self._ws = None
         return self
+
+    def predict_repetition(self, X):
+        """Within-person readout of repeated conditions (RepetitionReadout); None if no condition was repeated."""
+        return None if self.rep_.w_ is None else self.rep_.score(X)
 
     def report_flip_rate(self, R):
         return self._flip_rate(self.gamma_, np.asarray(R, dtype=float))

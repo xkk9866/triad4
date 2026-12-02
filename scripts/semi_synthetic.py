@@ -4,19 +4,17 @@ Real physiology X (and participants) are kept; a teacher classifier fitted on th
 p(S=1 | x), from which the latent state S is sampled.  Design labels C and self-reports Q are then generated from S with
 controlled noise:  C = S flipped with prob eps_C;  Q = alpha_i + beta * S + N(0, 1) with per-participant alpha_i and
 beta chosen so that the participant-median split of Q disagrees with S at rate ~ eps_R.  All methods are evaluated
-LOSO against the true S, and TRIAD's recovered eps_C / eps_R are compared with the truth.
+LOSO against the true S, and TRIAD's recovered eps_C / eps_R are compared with the truth.  This module holds the
+generators; scripts/revision_semisynth.py and scripts/sensitivity_violations.py run the studies.
 """
-import argparse
-import json
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 import numpy as np
 from scipy.stats import norm
-from sklearn.metrics import roc_auc_score
 
-from triad.evaluation import TaskData, load_dataset, loso, make_clf
+from triad.evaluation import TaskData, make_clf
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 
@@ -83,51 +81,3 @@ def make_synthetic(d: TaskData, eps_C, eps_R, rng, mode="uniform", pi_fail=0.3):
     pi_true = {str(c): float(S[cond_names == c].mean()) for c in np.unique(cond_names)}  # realised P(S=1 | condition)
     return dd, S, dict(eps_C_emp=float((C != S).mean()), eps_R_emp=float((R[ok] != S[ok]).mean()), beta=beta,
                        p_S=float(S.mean()), pi_true=pi_true)
-
-
-if __name__ == "__main__":
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", default="mphrc")
-    ap.add_argument("--eps_C", nargs="+", type=float, default=[0.05, 0.15, 0.30])
-    ap.add_argument("--eps_R", nargs="+", type=float, default=[0.20, 0.35])
-    ap.add_argument("--reps", type=int, default=5)
-    ap.add_argument("--family", default="lr")
-    ap.add_argument("--level", default="task")
-    ap.add_argument("--methods", nargs="+", default=["cond", "report", "filter", "twohead", "ds", "raykar", "triad", "triad_cq"])
-    ap.add_argument("--mode", default="uniform", choices=["uniform", "structured"])
-    ap.add_argument("--pi_fail", nargs="+", type=float, default=[0.5, 0.3])
-    ap.add_argument("--n_jobs", type=int, default=16)
-    ap.add_argument("--force", action="store_true", help="recompute the listed methods (existing rows are dropped)")
-    a = ap.parse_args()
-    d = load_dataset(a.dataset, keep_windows=True)
-    out = os.path.join(ROOT, "results", f"semi_synthetic_{a.mode}_{a.dataset}_{a.family}_{a.level}.json")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    rows = json.load(open(out)) if os.path.exists(out) else []
-    if a.force:
-        rows = [r for r in rows if r["method"] not in set(a.methods)]
-    done = {(r["eps_C"], r["eps_R"], r["rep"], r["method"], r.get("pi_fail")) for r in rows}
-    grid = [(eC, None) for eC in a.eps_C] if a.mode == "uniform" else [(np.nan, pf) for pf in a.pi_fail]
-    for eC, pf in grid:
-        for eR in a.eps_R:
-            for rep in range(a.reps):
-                seed = 1000 * rep + int(10 * eR) + (int(100 * eC) if pf is None else 7 + int(100 * pf))
-                rng = np.random.default_rng(seed)
-                dd, S, info = make_synthetic(d, eC, eR, rng, mode=a.mode, pi_fail=pf if pf is not None else 0.3)
-                for m in a.methods:
-                    key = (eC if pf is None else None, eR, rep, m, pf)
-                    if key in done:
-                        continue
-                    res = loso("triadem" if m == "triad" else m, dd, "q_syn", clf_family=a.family, seed=rep, n_jobs=a.n_jobs, level=a.level)
-                    auc = roc_auc_score(S, res[0])
-                    row = dict(eps_C=eC if pf is None else None, pi_fail=pf, eps_R=eR, rep=rep, method=m, auc_S=auc, **info)
-                    if res[1] and res[1][0]:
-                        row["eps_C_hat"] = float(np.mean([e["eps_C"] for e in res[1]]))
-                        row["eps_R_hat"] = float(np.mean([e["eps_R"] for e in res[1]]))
-                        row["n_x"] = float(np.mean([e.get("n_x", np.nan) for e in res[1]]))
-                        row["pi_hat"] = {k: float(np.mean([e["pi"][k] for e in res[1]])) for k in res[1][0]["pi"]}
-                    rows.append(row)
-                    json.dump(rows, open(out, "w"), indent=1)  # checkpoint after every run
-                    tag = f"eps_C={eC:.2f}" if pf is None else f"pi_fail={pf:.2f} (eps_C_emp={info['eps_C_emp']:.2f})"
-                    print(f"{tag} eps_R={eR:.2f} (emp {info['eps_R_emp']:.2f}) rep={rep} {m:10s} AUC_S={auc:.3f}"
-                          + (f" eps_hat=({row['eps_C_hat']:.2f},{row['eps_R_hat']:.2f})" if "eps_C_hat" in row else ""), flush=True)
-    print("saved", out)

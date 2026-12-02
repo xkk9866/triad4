@@ -1,0 +1,31 @@
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xspace}
+\usepackage{multirow}
+\usepackage{tikz}
+\usetikzlibrary{positioning,fit}
+
+\newcommand{\triad}{\textsc{Triad}\xspace}
+\newcommand{\aucC}{\ensuremath{\mathrm{AUC}_{C}}\xspace}
+\newcommand{\aucR}{\ensuremath{\mathrm{AUC}_{R}}\xspace}
+\newcommand{\aucA}{\ensuremath{\mathrm{AUC}_{\cap}}\xspace}
+\newcommand{\aucG}{\ensuremath{\mathrm{AUC}_{M}}\xspace}
+\newcommand{\aucS}{\ensuremath{\mathrm{AUC}_{S}}\xspace}
+\newcommand{\eps}{\ensuremath{\varepsilon}}
+\newcommand{\mphrc}{MultiPhysio-HRC\xspace}
+\newcommand{\wesad}{WESAD\xspace}
+\newcommand{\sensecobot}{SenseCobot\xspace}
+\newcommand{\wdd}{Stress-and-Exercise\xspace}
+\newcommand{\cogload}{CogLoad\xspace}
+\newcommand{\casecorpus}{CASE\xspace}
+\newcommand{\rev}[1]{#1}
+\newcommand{\triadnet}{\textsc{Triad}-Net\xspace}% cross-references are written out by \autoref (R3)
+\AtBeginDocument{%
+  \renewcommand{\sectionautorefname}{Section}%
+  \renewcommand{\subsectionautorefname}{Section}%
+  \renewcommand{\subsubsectionautorefname}{Section}%
+  \renewcommand{\figureautorefname}{Figure}%
+  \renewcommand{\tableautorefname}{Table}%
+  \renewcommand{\equationautorefname}{Equation}%
+}
